@@ -1,11 +1,11 @@
-from django.db import models
-from api.constants import (
-    TAG_MAX_LENGTH, INGREDIENT_MAX_LENGTH_MEASURE_UNIT, USER_MAX_LENGTH,
-    INGREDIENT_MAX_LENGTH_NAME, RECIPE_MAX_LENGTH, MIN_COOKING_TIME,
-    EMAIL_MAX_LENGHT)
-from django.core.validators import MinValueValidator, RegexValidator
-from django.core.exceptions import ValidationError
+from api.constants import (EMAIL_MAX_LENGHT,
+                           INGREDIENT_MAX_LENGTH_MEASURE_UNIT,
+                           INGREDIENT_MAX_LENGTH_NAME, MIN_COOKING_TIME,
+                           RECIPE_MAX_LENGTH, TAG_MAX_LENGTH, USER_MAX_LENGTH)
 from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator, RegexValidator
+from django.db import models
 
 username_validator = RegexValidator(
     regex=r'^[\w.@+-]+\z',

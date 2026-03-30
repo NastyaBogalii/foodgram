@@ -1,12 +1,10 @@
+from api.constants import MIN_COOKING_TIME, MIN_INGREDIENT_AMOUNT
+from api.models import (Ingredient, IngredientRecipe, Recipe, Subscription,
+                        Tag, UserFavoritesModel, UserShoppingList)
 from django.contrib.auth import get_user_model
-from djoser.serializers import UserSerializer, UserCreateSerializer
+from djoser.serializers import UserCreateSerializer, UserSerializer
 from drf_extra_fields.fields import Base64ImageField
 from rest_framework import serializers
-
-from api.constants import MIN_COOKING_TIME, MIN_INGREDIENT_AMOUNT
-from api.models import (
-    UserFavoritesModel, Subscription, Ingredient, IngredientRecipe,
-    Recipe, UserShoppingList, Tag)
 
 User = get_user_model()
 

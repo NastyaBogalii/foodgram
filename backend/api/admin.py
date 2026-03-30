@@ -1,9 +1,7 @@
+from api.models import (Ingredient, IngredientRecipe, Recipe, Subscription,
+                        Tag, User, UserFavoritesModel, UserShoppingList)
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
-from api.models import (
-    User, Tag, Ingredient, Recipe, IngredientRecipe,
-    Subscription, UserFavoritesModel, UserShoppingList
-)
 
 
 @admin.register(User)
