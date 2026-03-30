@@ -77,6 +77,7 @@ class Recipe(models.Model):
         validators=[MinValueValidator(MIN_COOKING_TIME,
                     message='Время приготовления блюда не менее одной минуты')]
     )
+    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         verbose_name = 'Рецепт'
