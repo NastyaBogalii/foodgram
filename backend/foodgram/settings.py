@@ -23,7 +23,8 @@ INSTALLED_APPS = [
     'djoser',
     'rest_framework',
     'django_filters',
-    'rest_framework.authtoken'
+    'rest_framework.authtoken',
+    'api'
 
 ]
 
