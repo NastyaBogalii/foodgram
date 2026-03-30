@@ -1,5 +1,5 @@
 django==3.2.16
-isort==8.0.1
+isort==5.13.2
 django-debug-toolbar==3.2.4
 djangorestframework==3.16.0
 djoser==2.1.0
