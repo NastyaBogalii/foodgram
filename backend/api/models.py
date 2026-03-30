@@ -157,6 +157,13 @@ class UserFavoritesModel(BaseUserRecipeModel):
         verbose_name = 'Избранный рецепт пользователя'
         verbose_name_plural = 'Избранные рецепты пользователя'
         default_related_name = 'favorites'
+        unique_together = ('user', 'recipe')
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user', 'recipe'],
+                name='unique_user_favorite_recipe'
+            )
+        ]
 
     def __str__(self):
         return f'Избранные рецепты пользователя {self.user.username}'
@@ -167,6 +174,13 @@ class UserShoppingList(BaseUserRecipeModel):
     class Meta(BaseUserRecipeModel.Meta):
         verbose_name = 'Список покупок'
         default_related_name = 'shopping_list'
+        unique_together = ('user', 'recipe')
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user', 'recipe'],
+                name='unique_user_shopping_recipe'
+            )
+        ]
 
     def __str__(self):
         return f'Список покупок пользователя {self.user.username}'
