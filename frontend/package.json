@@ -15,8 +15,6 @@
     "react-tooltip": "5.21.6", 
     "web-vitals": "^1.0.1" 
   },
-  "jest": {
-    "testEnvironment": "jsdom"},
   "scripts": { 
     "start": "react-scripts start", 
     "build": "react-scripts build", 
