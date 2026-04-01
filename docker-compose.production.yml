@@ -22,7 +22,7 @@ services:
     env_file: .env
     volumes:
       - static:/backend_static
-      - media:/media/
+      - media:/app/media/
       - data:/data/
       - /home/ubuntu/foodgram/data:/data/
     depends_on:
@@ -46,7 +46,7 @@ services:
       - 8080:80
     volumes:
       - static:/staticfiles
-      - media:/media/
+      - media:/app/media/
       - ./docs:/docs
     depends_on:
       - backend
