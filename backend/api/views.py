@@ -142,16 +142,13 @@ class FoodgramUserViewSet(ModelViewSet):
             limit_recipes = max(1, min(limit_recipes, 50))
         except (ValueError, TypeError):
             limit_recipes = 20
-
         authors = User.objects.filter(
             follower__user=request.user
-        ).select_related('avatar'
-                         ).order_by('-follower__created_at').prefetch_related(
-            Prefetch(
-                'recipes',
-                queryset=Recipe.objects.only(
-                    'id', 'name', 'image', 'cooking_time').order_by(
-                        '-created_at')).order_by('-follower__created_at'))
+        ).select_related('avatar').order_by('-follower__created_at'
+                                            ).prefetch_related(
+            Prefetch('recipes', queryset=Recipe.objects.only(
+                'id', 'name', 'image', 'cooking_time'
+            ).order_by('-created_at')))
 
         paginated_qs = self.paginate_queryset(authors)
 

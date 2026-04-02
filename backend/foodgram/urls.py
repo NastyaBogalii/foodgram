@@ -12,6 +12,7 @@ router.register('recipes', RecipeViewSet, basename='recipes')
 router.register('tags', TagViewSet, basename='tags')
 router.register('users', FoodgramUserViewSet, basename='users')
 
+app_name = 'api'
 
 urlpatterns = [
     path(
@@ -19,7 +20,7 @@ urlpatterns = [
         include('djoser.urls.authtoken'),
         name='api-token-auth'
     ),
-    path('', include(router.urls)),
+    path('api/', include(router.urls)),
     path('admin/', admin.site.urls),
 ]
 
