@@ -2,7 +2,7 @@ from api.constants import MIN_COOKING_TIME, MIN_INGREDIENT_AMOUNT
 from api.models import (Ingredient, IngredientRecipe, Recipe, Subscription,
                         Tag, UserFavoritesModel, UserShoppingList)
 from django.contrib.auth import get_user_model
-from djoser.serializers import UserCreateSerializer, UserSerializer
+from djoser.serializers import UserSerializer
 from drf_extra_fields.fields import Base64ImageField
 from rest_framework import serializers
 
@@ -30,29 +30,6 @@ class FoodgramUserSerializer(UserSerializer):
             subscriber=request.user,
             author=user_instance
         ).exists()
-
-
-class UserRegistrationSerializer(UserCreateSerializer):
-    first_name = serializers.CharField(required=True)
-    last_name = serializers.CharField(required=True)
-
-    class Meta:
-        model = User
-        fields = (
-            'id', 'email', 'username', 'first_name',
-            'last_name', 'password'
-        )
-        extra_kwargs = {'password': {'write_only': True}}
-
-    def create(self, validated_data):
-        user = User.objects.create_user(
-            email=validated_data['email'],
-            username=validated_data['username'],
-            first_name=validated_data['first_name'],
-            last_name=validated_data['last_name'],
-            password=validated_data['password']
-        )
-        return user
 
 
 class TagSerializer(serializers.ModelSerializer):

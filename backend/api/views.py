@@ -32,7 +32,7 @@ class TagViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
 
     def get_queryset(self):
-        return Tag.objects.only('id', 'name', 'color', 'slug').order_by('name')
+        return Tag.objects.only('id', 'name', 'slug').order_by('name')
 
 
 class IngredientViewSet(viewsets.ReadOnlyModelViewSet):
@@ -105,9 +105,9 @@ class FoodgramUserViewSet(ModelViewSet):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(detail=True, methods=['post', 'delete'],
-            permission_classes=[IsAuthenticated])
+            url_path='subscribe', permission_classes=[IsAuthenticated])
     def subscribe(self, request, **kwargs):
-        author_id = kwargs['id']
+        author_id = kwargs['pk']
         user = request.user
 
         if user.id == author_id:
