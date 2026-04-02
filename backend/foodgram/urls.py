@@ -12,6 +12,7 @@ router.register('recipes', RecipeViewSet, basename='recipes')
 router.register('tags', TagViewSet, basename='tags')
 router.register('users', FoodgramUserViewSet, basename='users')
 
+
 urlpatterns = [
     path(
         'auth/',

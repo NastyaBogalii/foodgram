@@ -54,7 +54,8 @@ class IngredientViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class FoodgramUserViewSet(ModelViewSet):
-    queryset = User.objects.select_related('avatar').prefetch_related(
+    queryset = User.objects.select_related(
+        'avatar').order_by('id').prefetch_related(
         Prefetch(
             'recipes',
             queryset=Recipe.objects.only(
@@ -114,24 +115,22 @@ class FoodgramUserViewSet(ModelViewSet):
 
         author = get_object_or_404(User, pk=author_id)
 
+        subscription = Subscription.objects.filter(
+            subscriber=user, author=author).first()
+
         if request.method == 'DELETE':
-            deleted, _ = Subscription.objects.filter(
-                subscriber=user, author=author
-            ).delete()
-            if deleted == 0:
+            if not subscription:
                 return Response(
                     {'detail': 'Подписка не найдена'},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
+                    status=status.HTTP_404_NOT_FOUND)
+            subscription.delete()
             return Response(status=status.HTTP_204_NO_CONTENT)
 
-        _, created = Subscription.objects.get_or_create(
-            subscriber=user, author=author
-        )
-        if not created:
+        if subscription:
             raise ValidationError(
                 f'Вы уже подписаны на пользователя {author.username}')
 
+        Subscription.objects.create(subscriber=user, author=author)
         serializer = UserFollowSerializer(author, context={'request': request})
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
@@ -146,7 +145,8 @@ class FoodgramUserViewSet(ModelViewSet):
 
         authors = User.objects.filter(
             follower__user=request.user
-        ).select_related('avatar').prefetch_related(
+        ).select_related('avatar'
+                         ).order_by('-follower__created_at').prefetch_related(
             Prefetch(
                 'recipes',
                 queryset=Recipe.objects.only(
@@ -184,7 +184,6 @@ class RecipeViewSet(ModelViewSet):
         return RecipeReadSerializer
 
     def get_queryset(self):
-        """Оптимизированный запрос с загрузкой только нужных полей."""
         return Recipe.objects.select_related('author').prefetch_related(
             Prefetch(
                 'tags',
@@ -215,7 +214,7 @@ class RecipeViewSet(ModelViewSet):
             status=status.HTTP_200_OK
         )
 
-    def _modify_collection(self, model, recipe_id, request, collection_name):
+    def modify_collection(self, model, recipe_id, request, collection_name):
         user = request.user
 
         if request.method == 'DELETE':

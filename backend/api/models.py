@@ -8,7 +8,7 @@ from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models
 
 username_validator = RegexValidator(
-    regex=r'^[\w.@+-]+\z',
+    regex=r'^[\w.@+-]+\Z',
     message='Username может содержать только буквы, цифры и символы @ . + - _'
 )
 
