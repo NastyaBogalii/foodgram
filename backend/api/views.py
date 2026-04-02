@@ -244,7 +244,7 @@ class RecipeViewSet(ModelViewSet):
         permission_classes=[IsAuthenticated]
     )
     def favorite(self, request, pk=None):
-        return self._modify_collection(
+        return self.modify_collection(
             model=UserFavoritesModel,
             recipe_id=pk,
             request=request,
@@ -258,7 +258,7 @@ class RecipeViewSet(ModelViewSet):
         permission_classes=[IsAuthenticated]
     )
     def shopping_cart(self, request, pk=None):
-        return self._modify_collection(
+        return self.modify_collection(
             model=UserShoppingList,
             recipe_id=pk,
             request=request,
