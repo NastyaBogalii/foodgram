@@ -1,6 +1,6 @@
 from api.filters import IngredientSearchFilter, RecipeFilter
-from api.models import (Ingredient, Recipe, Subscription,
-                        Tag, UserFavoritesModel, UserShoppingList)
+from api.models import (Ingredient, Recipe, Subscription, Tag,
+                        UserFavoritesModel, UserShoppingList)
 from api.permissions import IsAuthorOrReadOnly
 from api.serializers import (FoodgramUserSerializer, IngredientSerializer,
                              RecipeCreateUpdateSerializer,
