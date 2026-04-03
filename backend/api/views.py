@@ -1,5 +1,5 @@
 from api.filters import IngredientSearchFilter, RecipeFilter
-from api.models import (Ingredient, IngredientRecipe, Recipe, Subscription,
+from api.models import (Ingredient, Recipe, Subscription,
                         Tag, UserFavoritesModel, UserShoppingList)
 from api.permissions import IsAuthorOrReadOnly
 from api.serializers import (FoodgramUserSerializer, IngredientSerializer,
@@ -7,12 +7,10 @@ from api.serializers import (FoodgramUserSerializer, IngredientSerializer,
                              RecipeReadSerializer, RecipeShortSerializer,
                              TagSerializer, UserFollowSerializer)
 from django.contrib.auth import get_user_model
-from django.db.models import Prefetch, Sum
+from django.db.models import Prefetch
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
-from django.template.loader import render_to_string
 from django.urls import reverse
-from django.utils.timezone import now
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
@@ -54,15 +52,11 @@ class IngredientViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class FoodgramUserViewSet(ModelViewSet):
-    queryset = User.objects.select_related(
-        'avatar').order_by('id').prefetch_related(
-        Prefetch(
-            'recipes',
-            queryset=Recipe.objects.only(
-                'id', 'name', 'image', 'cooking_time'
-            ).order_by('-created_at')
-        )
-    )
+    queryset = User.objects.only(
+        'id', 'username', 'first_name', 'last_name', 'email', 'avatar'
+    ).order_by('id').prefetch_related(
+        Prefetch('recipes', queryset=Recipe.objects.only(
+            'id', 'name', 'image', 'cooking_time').order_by('-created_at')))
     serializer_class = FoodgramUserSerializer
     permission_classes = [IsAuthenticatedOrReadOnly]
 
@@ -138,17 +132,21 @@ class FoodgramUserViewSet(ModelViewSet):
             permission_classes=[IsAuthenticated])
     def subscriptions(self, request):
         try:
-            limit_recipes = int(request.query_params.get('limit_recipes', 20))
+            limit_recipes = int(request.query_params.get('recipes_limit', 20))
             limit_recipes = max(1, min(limit_recipes, 50))
+            page_size = int(request.query_params.get('limit', 10))
+            page_size = max(1, min(page_size, 100))
+            self.pagination_class.page_size = page_size
+
         except (ValueError, TypeError):
-            limit_recipes = 20
+            return Response(
+                {'error': 'Некорректные параметры запроса'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
         authors = User.objects.filter(
             follower__user=request.user
-        ).select_related('avatar').order_by('-follower__created_at'
-                                            ).prefetch_related(
-            Prefetch('recipes', queryset=Recipe.objects.only(
-                'id', 'name', 'image', 'cooking_time'
-            ).order_by('-created_at')))
+        ).select_related('avatar').order_by('-follower__created_at')
 
         paginated_qs = self.paginate_queryset(authors)
 
@@ -262,38 +260,50 @@ class RecipeViewSet(ModelViewSet):
             collection_name='список покупок'
         )
 
-    @action(detail=False, methods=['get'], url_path='download_shopping_cart')
+    @action(detail=False, methods=['get'], url_path='download_shopping_cart',
+            permission_classes=[IsAuthenticated])
     def download_shopping_cart(self, request):
         user = request.user
-        recipes = Recipe.objects.filter(carts__user=user)
-        ingredients = IngredientRecipe.objects.filter(
-            recipe__in=recipes
-        ).values(
-            'ingredient__name',
-            'ingredient__measurement_unit'
-        ).annotate(
-            total_amount=Sum('amount')
-        ).order_by('ingredient__name')
 
-        if not ingredients:
+        recipe_ids = UserShoppingList.objects.filter(
+            user=user).values_list('recipe_id', flat=True)
+
+        if not recipe_ids:
             return Response(
-                {'error': 'В списке покупок нет ингредиентов'},
-                status=status.HTTP_404_NOT_FOUND
-            )
+                {'error': 'В списке покупок нет рецептов'},
+                status=status.HTTP_404_NOT_FOUND)
+
+        recipes = Recipe.objects.filter(id__in=recipe_ids).prefetch_related(
+            'ingredientrecipe_set__ingredient')
+
+        ingredient_dict = {}
+        for recipe in recipes:
+            for ingredient_recipe in recipe.ingredientrecipe_set.all():
+                ingredient = ingredient_recipe.ingredient
+                amount = ingredient_recipe.amount
+
+                if ingredient.name in ingredient_dict:
+                    ingredient_dict[ingredient.name]['amount'] += amount
+                else:
+                    ingredient_dict[ingredient.name] = {
+                        'unit': ingredient.measurement_unit,
+                        'amount': amount}
+
+        if not ingredient_dict:
+            return Response(
+                {'error': 'В выбранных рецептах нет ингредиентов'},
+                status=status.HTTP_404_NOT_FOUND)
 
         try:
-            content = render_to_string('shopping_cart_list.txt', {
-                'user': user,
-                'date': now().date(),
-                'ingredients': ingredients,
-                'recipes': recipes,
-            })
+            content = "Список покупок:\n\n"
+            for name, data in ingredient_dict.items():
+                content += f"{name} — {data['amount']} {data['unit']}\n"
+
             response = HttpResponse(content, content_type='text/plain')
             response['Content-Disposition'] = (
                 'attachment; filename="shopping_cart_list.txt"')
             return response
-        except Exception:
+        except Exception as e:
             return Response(
-                {'error': 'Ошибка при формировании списка'},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
+                {'error': f'Ошибка при формировании списка: {str(e)}'},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR)

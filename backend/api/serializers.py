@@ -232,20 +232,10 @@ class UserFollowSerializer(UserSerializer):
         fields = (*UserSerializer.Meta.fields, 'recipes', 'recipes_count')
 
     def get_recipes(self, user):
-        request = self.context.get('request')
-        if not request:
-            return []
-
-        try:
-            recipes_limit_str = request.GET.get('recipes_limit', '3')
-            recipes_limit = int(recipes_limit_str)
-            recipes_limit = max(1, min(recipes_limit, 20))
-        except (ValueError, TypeError):
-            recipes_limit = 3
-
+        limit = self.context.get('limit_recipes', 3)
         recipes = user.recipes.only(
             'id', 'name', 'image', 'cooking_time'
-        ).order_by('-created_at')[:recipes_limit]
+        ).order_by('-created_at')[:limit]
 
         return RecipeShortSerializer(
             recipes,

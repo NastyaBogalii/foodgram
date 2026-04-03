@@ -3,18 +3,25 @@ from django_filters import rest_framework as filters
 
 
 class RecipeFilter(filters.FilterSet):
-    is_favorited = filters.BooleanFilter(method='filter_is_favorited')
+    is_favorited = filters.BooleanFilter(
+        method='filter_is_favorited',
+        label='В избранном'
+    )
     is_in_shopping_cart = filters.BooleanFilter(
-        method='filter_is_in_shopping_cart'
+        method='filter_is_in_shopping_cart',
+        label='В списке покупок'
     )
     author = filters.NumberFilter(
         field_name='author__id',
-        lookup_expr='exact'
+        lookup_expr='exact',
+        label='Автор (ID)'
     )
     tags = filters.ModelMultipleChoiceFilter(
-        queryset=Tag.objects.only('id', 'slug'),
+        queryset=Tag.objects.all(),
         field_name='tags__slug',
         to_field_name='slug',
+        conjoined=False,
+        label='Теги'
     )
 
     class Meta:
