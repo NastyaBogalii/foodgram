@@ -1,12 +1,12 @@
 from api.constants import MIN_COOKING_TIME, MIN_INGREDIENT_AMOUNT
 from api.models import (Ingredient, IngredientRecipe, Recipe, Subscription,
-                        Tag, UserFavoritesModel, UserShoppingList)
-from django.contrib.auth import get_user_model
+                        Tag, User, UserFavoritesModel, UserShoppingList)
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 from djoser.serializers import UserSerializer
 from drf_extra_fields.fields import Base64ImageField
 from rest_framework import serializers
-
-User = get_user_model()
+from rest_framework.authtoken.models import Token
 
 
 class FoodgramUserSerializer(UserSerializer):
@@ -30,6 +30,83 @@ class FoodgramUserSerializer(UserSerializer):
             subscriber=request.user,
             author=user_instance
         ).exists()
+
+
+class TokenCreateSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    password = serializers.CharField()
+
+    def validate(self, attrs):
+        email = attrs.get('email')
+        password = attrs.get('password')
+
+        user = User.objects.filter(email=email).first()
+        if user and user.check_password(password):
+            attrs['user'] = user
+            return attrs
+        raise serializers.ValidationError('Неверные учётные данные')
+
+
+class TokenGetResponseSerializer(serializers.ModelSerializer):
+    auth_token = serializers.CharField(source='key')
+
+    class Meta:
+        model = Token
+        fields = ['auth_token']
+
+
+class SetPasswordSerializer(serializers.Serializer):
+    current_password = serializers.CharField()
+    new_password = serializers.CharField()
+    re_new_password = serializers.CharField()
+
+    def validate(self, data):
+        if data['new_password'] != data['re_new_password']:
+            raise serializers.ValidationError(
+                {'re_new_password': 'Пароли не совпадают'})
+
+        try:
+            validate_password(data['new_password'])
+        except ValidationError as e:
+            raise serializers.ValidationError({'new_password': e.messages})
+
+        return data
+
+    def save(self, **kwargs):
+        user = self.context['request'].user
+        current_password = self.validated_data['current_password']
+
+        if not user.check_password(current_password):
+            raise serializers.ValidationError(
+                {'current_password': 'Неверный текущий пароль'})
+
+        user.set_password(self.validated_data['new_password'])
+        user.save()
+        return user
+
+
+class UserRegistrationSerializer(serializers.ModelSerializer):
+    first_name = serializers.CharField(required=True)
+    last_name = serializers.CharField(required=True)
+
+    class Meta:
+        model = User
+        fields = (
+            'id', 'email', 'username', 'first_name',
+            'last_name', 'password'
+        )
+        extra_kwargs = {'password': {'write_only': True}}
+
+    def create(self, validated_data):
+        first_name = validated_data.pop('first_name')
+        last_name = validated_data.pop('last_name')
+
+        user = User.objects.create_user(**validated_data)
+        user.first_name = first_name
+        user.last_name = last_name
+        user.save()
+
+        return user
 
 
 class TagSerializer(serializers.ModelSerializer):

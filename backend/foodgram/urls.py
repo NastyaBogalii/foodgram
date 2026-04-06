@@ -13,11 +13,6 @@ router.register('users', FoodgramUserViewSet, basename='users')
 
 urlpatterns = [
     path('api/auth/', include('djoser.urls')),
-    path(
-        'api/auth/',
-        include('djoser.urls.authtoken'),
-        name='api-token-auth'
-    ),
     path('api/', include(router.urls)),
     path('admin/', admin.site.urls),
 ]

@@ -147,6 +147,9 @@ DJOSER = {
     'SERIALIZERS': {
         'user_create': 'api.serializers.UserRegistrationSerializer',
         'current_user': 'api.serializers.FoodgramUserSerializer',
+        'set_password': 'api.serializers.SetPasswordSerializer',
+        'token_create': 'api.serializers.TokenCreateSerializer',
+        'token': 'api.serializers.TokenGetResponseSerializer',
     },
     'PERMISSIONS': {
         'activation': ['rest_framework.permissions.AllowAny'],
