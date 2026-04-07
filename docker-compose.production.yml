@@ -35,7 +35,7 @@ services:
     image: anastasia1213/foodgram_frontend
     command: cp -r /app/build/. /static/
     volumes:
-      - static:/frontend_static
+      - static:/static
     networks:
       - foodgram-network
 
