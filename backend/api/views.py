@@ -52,6 +52,10 @@ class IngredientViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class FoodgramUserViewSet(ModelViewSet):
+    def get_permissions(self):
+        if self.action == 'list':
+            return [AllowAny()]
+        return [IsAuthenticated()]
     queryset = User.objects.only(
         'id', 'username', 'first_name', 'last_name', 'email', 'avatar'
     ).order_by('id').prefetch_related(
