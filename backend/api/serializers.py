@@ -42,7 +42,9 @@ class TokenCreateSerializer(serializers.Serializer):
 
         user = User.objects.filter(email=email).first()
         if user and user.check_password(password):
+            token, created = Token.objects.get_or_create(user=user)
             attrs['user'] = user
+            attrs['auth_token'] = token.key
             return attrs
         raise serializers.ValidationError('Неверные учётные данные')
 
