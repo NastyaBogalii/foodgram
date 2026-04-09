@@ -19,6 +19,10 @@ slug_validator = RegexValidator(
 
 
 class User(AbstractUser):
+
+    USERNAME_FIELD = 'email'
+    REQUIRED_FIELDS = ('username', 'first_name', 'last_name')
+
     username = models.CharField(
         'Никнейм пользователя', max_length=USER_MAX_LENGTH,
         unique=True, validators=[username_validator])
