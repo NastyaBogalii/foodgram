@@ -19,6 +19,7 @@ from rest_framework.permissions import (AllowAny, IsAuthenticated,
                                         IsAuthenticatedOrReadOnly)
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
+from djoser.views import UserViewSet
 
 User = get_user_model()
 
@@ -51,11 +52,7 @@ class IngredientViewSet(viewsets.ReadOnlyModelViewSet):
         )
 
 
-class FoodgramUserViewSet(ModelViewSet):
-    def get_permissions(self):
-        if self.action == 'list':
-            return [AllowAny()]
-        return [IsAuthenticated()]
+class FoodgramUserViewSet(UserViewSet):
     queryset = User.objects.only(
         'id', 'username', 'first_name', 'last_name', 'email', 'avatar'
     ).order_by('id').prefetch_related(
