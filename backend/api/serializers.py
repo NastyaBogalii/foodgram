@@ -19,14 +19,15 @@ class FoodgramUserSerializer(UserSerializer):
 
     def get_is_subscribed(self, user_instance):
         request = self.context.get('request')
-        if not request or not request.user.is_authenticated:
+        if not request or request.user.is_anonymous:
+            return False
+        if user_instance == request.user:
             return False
         if hasattr(user_instance, 'is_subscribed_to_current_user'):
             return user_instance.is_subscribed_to_current_user
         return Subscription.objects.filter(
             subscriber=request.user,
-            author=user_instance
-        ).exists()
+            author=user_instance).exists()
 
 
 class TagSerializer(serializers.ModelSerializer):

@@ -109,13 +109,13 @@ class Subscription(models.Model):
     subscriber = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
-        related_name='follower',
+        related_name='following',
         verbose_name='Подписчик'
     )
     author = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
-        related_name='following',
+        related_name='followers',
         verbose_name='Автор'
     )
     created_at = models.DateTimeField(auto_now_add=True)
@@ -129,8 +129,7 @@ class Subscription(models.Model):
 
     def __str__(self):
         return (f'Пользователь {self.subscriber.username} подписался на '
-                f'автора {self.author.username}, время подписки '
-                f'{self.created_at}')
+                f'автора {self.author.username}, время подписки ')
 
     def clean(self):
         if self.subscriber == self.author:
