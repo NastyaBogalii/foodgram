@@ -183,7 +183,7 @@ class RecipeViewSet(ModelViewSet):
         return Recipe.objects.select_related('author').prefetch_related(
             Prefetch(
                 'tags',
-                queryset=Tag.objects.only('id', 'name', 'color', 'slug')
+                queryset=Tag.objects.only('id', 'name', 'slug')
             ),
             Prefetch(
                 'ingredients__ingredient',

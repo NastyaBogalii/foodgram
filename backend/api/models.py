@@ -1,4 +1,4 @@
-from api.constants import (EMAIL_MAX_LENGHT,
+from api.constants import (EMAIL_MAX_LENGTH,
                            INGREDIENT_MAX_LENGTH_MEASURE_UNIT,
                            INGREDIENT_MAX_LENGTH_NAME, MIN_COOKING_TIME,
                            RECIPE_MAX_LENGTH, TAG_MAX_LENGTH, USER_MAX_LENGTH)
@@ -25,7 +25,7 @@ class User(AbstractUser):
     first_name = models.CharField('Имя', max_length=USER_MAX_LENGTH)
     last_name = models.CharField('Фамилия', max_length=USER_MAX_LENGTH)
     email = models.EmailField(
-        'Электронная почта', unique=True, max_length=EMAIL_MAX_LENGHT)
+        'Электронная почта', unique=True, max_length=EMAIL_MAX_LENGTH)
     avatar = models.ImageField(
         'Аватарка', upload_to='backend/users/images')
 
