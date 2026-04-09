@@ -143,7 +143,7 @@ REST_FRAMEWORK = {
 
 DJOSER = {
     'LOGIN_FIELD': 'email',
-    'USER_CREATE_PASSWORD_RETYPE': True,
+    'USER_CREATE_PASSWORD_RETYPE': False,
     'SERIALIZERS': {
         'user_create': 'api.serializers.UserRegistrationSerializer',
         'current_user': 'api.serializers.FoodgramUserSerializer',
