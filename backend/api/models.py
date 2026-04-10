@@ -31,7 +31,7 @@ class User(AbstractUser):
     email = models.EmailField(
         'Электронная почта', unique=True, max_length=EMAIL_MAX_LENGTH)
     avatar = models.ImageField(
-        'Аватарка', upload_to='backend/users/images')
+        'Аватарка', upload_to='backend/api/images')
 
 
 class Tag(models.Model):
@@ -51,10 +51,9 @@ class Tag(models.Model):
 
 class Ingredient(models.Model):
     name = models.CharField(
-        'Ингредиент', max_length=INGREDIENT_MAX_LENGTH_NAME, unique=True)
+        'Ингредиент', max_length=INGREDIENT_MAX_LENGTH_NAME)
     measurement_unit = models.CharField(
-        'Единицы измерения', max_length=INGREDIENT_MAX_LENGTH_MEASURE_UNIT,
-        unique=True)
+        'Единицы измерения', max_length=INGREDIENT_MAX_LENGTH_MEASURE_UNIT)
 
     class Meta:
         verbose_name = 'Ингредиент'
@@ -66,12 +65,12 @@ class Ingredient(models.Model):
 
 class Recipe(models.Model):
     name = models.CharField(
-        'Рецепт', max_length=RECIPE_MAX_LENGTH, unique=True)
+        'Рецепт', max_length=RECIPE_MAX_LENGTH)
     text = models.TextField('Текст')
     author = models.ForeignKey(
         User, on_delete=models.CASCADE, verbose_name='Автор')
     image = models.ImageField(
-        'Изображение', upload_to='backend/recipes/images')
+        'Изображение', upload_to='backend/api/images')
     ingredients = models.ManyToManyField(
         Ingredient, through='IngredientRecipe', verbose_name='Ингредиенты')
     tags = models.ManyToManyField(
@@ -113,13 +112,13 @@ class Subscription(models.Model):
     subscriber = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
-        related_name='following',
+        related_name='followers',
         verbose_name='Подписчик'
     )
     author = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
-        related_name='followers',
+        related_name='following',
         verbose_name='Автор'
     )
     created_at = models.DateTimeField(auto_now_add=True)

@@ -146,9 +146,8 @@ class FoodgramUserViewSet(UserViewSet):
             )
 
         authors = User.objects.filter(
-            follower__user=request.user
-        ).select_related('avatar').order_by('-follower__created_at')
-
+            followers__subscriber=request.user
+        ).select_related('avatar').order_by('-followers__created_at')
         paginated_qs = self.paginate_queryset(authors)
 
         serializer = UserFollowSerializer(

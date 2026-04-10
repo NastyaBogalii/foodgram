@@ -52,13 +52,8 @@ class IngredientSearchFilter(filters.FilterSet):
 
     def filter_name_icontains(self, queryset, name, value):
         value = value.strip().lower()
-
         if not value:
             return queryset
-
         if len(value) < 2:
             return queryset.none()
-
-        return queryset.filter(
-            name__icontains=value
-        ).order_by('name')
+        return queryset.filter(name__istartswith=value).order_by('name')

@@ -64,7 +64,7 @@ class IngredientRecipeWriteSerializer(serializers.ModelSerializer):
     id = serializers.PrimaryKeyRelatedField(
         queryset=Ingredient.objects.all(),
         source='ingredient',
-        help_text="ID ингредиента из справочника"
+        help_text="ID ингредиента"
     )
     amount = serializers.IntegerField(
         min_value=MIN_INGREDIENT_AMOUNT,
