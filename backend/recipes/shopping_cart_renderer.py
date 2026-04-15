@@ -2,8 +2,9 @@ from datetime import datetime
 
 from django.template import loader
 
-
 def render_shopping_cart(ingredient_dict, recipes):
+    with open('shopping_cart_template.txt', 'r', encoding='utf-8') as f:
+        template_string = f.read()
     context = {
         'date': datetime.now().strftime('%d.%m.%Y'),
         'ingredients': [
@@ -24,21 +25,4 @@ def render_shopping_cart(ingredient_dict, recipes):
         ]
     }
 
-    template_string = '''
-Список покупок
-Дата составления: {{ date }}
-
-Продукты:
-{% for ingredient in ingredients %}
-{{ forloop.counter }}. {{ ingredient.name }} — {{ ingredient.amount }} {{ ingredient.unit }}
-{% endfor %}
-
-Рецепты, для которых нужны эти продукты:
-{% for recipe in recipes %}
-{{ forloop.counter }}. "{{ recipe.title }}" от {{ recipe.author }}
-   Теги: {% for tag in recipe.tags %}{{ tag }}{% if not forloop.last %}, {% endif %}{% endfor %}
-{% endfor %}
-'''
-
     return loader.render_to_string(template_string, context)
-import textwrap

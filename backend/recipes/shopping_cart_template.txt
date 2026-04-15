@@ -1,0 +1,13 @@
+Список покупок
+Дата составления: {{ date }}
+
+Продукты:
+{% for ingredient in ingredients %}
+{{ forloop.counter }}. {{ ingredient.name }} — {{ ingredient.amount }} {{ ingredient.unit }}
+{% endfor %}
+
+Рецепты, для которых нужны эти продукты:
+{% for recipe in recipes %}
+{{ forloop.counter }}. "{{ recipe.title }}" от {{ recipe.author }}
+   Теги: {% for tag in recipe.tags %}{{ tag }}{% if not forloop.last %}, {% endif %}{% endfor %}
+{% endfor %}
