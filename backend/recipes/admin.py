@@ -1,11 +1,10 @@
-from recipes.models import (
-    Ingredient, IngredientRecipe, Recipe, Subscription,
-    Tag, User, UserFavorites, UserShoppingList)
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
-from django.utils.html import format_html
 from django.db.models import Count
+from django.utils.html import format_html
 from django.utils.safestring import mark_safe
+from recipes.models import (Ingredient, IngredientRecipe, Recipe, Subscription,
+                            Tag, User, UserFavorites, UserShoppingList)
 
 
 @admin.register(User)

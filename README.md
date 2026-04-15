@@ -56,7 +56,7 @@
 3. Установить виртуальное окружение для проекта:
 
    ```python
-   python -m venv venv - создфние виртуального окружения
+   python -m venv venv
    ```
 
 4. Активировать виртуальное окружение для проекта:
@@ -77,16 +77,16 @@
    pip install -r requirements.txt
    ```
 
-6. Создайте суперпользователя
-
-   ```python
-   python manage.py createsuperuser
-   ```
-
-7. Выполнить миграции на уровне проекта:
+6. Выполнить миграции на уровне проекта:
 
    ```python
    python manage.py migrate
+   ```
+
+7. Создайте суперпользователя
+
+   ```python
+   python manage.py createsuperuser
    ```
 
 8. Импортировать базу данных:
@@ -195,7 +195,7 @@
 
 * **ФИО:** Богалий Анастасия Валентиновна
 * **Email:** djessika1213@gmail.com
-* **GitHub:** [Анастасия Богалий GitHub](https://github.com/NastyaBogalii)
+* **GitHub:** [Анастасия Богалий](https://github.com/NastyaBogalii)
 
 
 

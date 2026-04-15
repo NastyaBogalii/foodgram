@@ -1,18 +1,18 @@
-from recipes.filters import IngredientSearchFilter, RecipeFilter
-from recipes.models import (
-    Ingredient, Recipe, Subscription, Tag,
-    UserFavoritesModel, UserShoppingList)
-from recipes.serializers import (
-    FoodgramUserSerializer, IngredientSerializer, RecipeCreateUpdateSerializer,
-    RecipeReadSerializer, RecipeShortSerializer, TagSerializer,
-    UserFollowSerializer)
-from recipes.permissions import IsAuthorOrReadOnly
 from django.contrib.auth import get_user_model
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django_filters.rest_framework import DjangoFilterBackend
 from djoser.views import UserViewSet
+from recipes.filters import IngredientSearchFilter, RecipeFilter
+from recipes.models import (Ingredient, Recipe, Subscription, Tag,
+                            UserFavoritesModel, UserShoppingList)
+from recipes.permissions import IsAuthorOrReadOnly
+from recipes.serializers import (FoodgramUserSerializer, IngredientSerializer,
+                                 RecipeCreateUpdateSerializer,
+                                 RecipeReadSerializer, RecipeShortSerializer,
+                                 TagSerializer, UserFollowSerializer)
+from recipes.shopping_cart_renderer import render_shopping_cart
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -20,7 +20,6 @@ from rest_framework.permissions import (AllowAny, IsAuthenticated,
                                         IsAuthenticatedOrReadOnly)
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
-from recipes.shopping_cart_renderer import render_shopping_cart
 
 User = get_user_model()
 

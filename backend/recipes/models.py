@@ -1,13 +1,13 @@
-from recipes.constants import (
-    EMAIL_MAX_LENGTH, INGREDIENT_MAX_LENGTH_MEASURE_UNIT,
-    INGREDIENT_MAX_LENGTH_NAME, MIN_COOKING_TIME,
-    RECIPE_MAX_LENGTH, TAG_MAX_LENGTH, USER_MAX_LENGTH,
-    COOKING_TIME_MIN_MESSAGE, MIN_AMOUNT_MESSAGE)
 from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models
-from django.contrib.auth.validators import UnicodeUsernameValidator
+from recipes.constants import (COOKING_TIME_MIN_MESSAGE, EMAIL_MAX_LENGTH,
+                               INGREDIENT_MAX_LENGTH_MEASURE_UNIT,
+                               INGREDIENT_MAX_LENGTH_NAME, MIN_AMOUNT_MESSAGE,
+                               MIN_COOKING_TIME, RECIPE_MAX_LENGTH,
+                               TAG_MAX_LENGTH, USER_MAX_LENGTH)
 
 slug_validator = RegexValidator(
     regex=r'^[-a-zA-Z0-9_]+$',

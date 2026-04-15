@@ -1,10 +1,11 @@
-from backend.recipes.constants import MIN_COOKING_TIME, MIN_INGREDIENT_AMOUNT
-from backend.recipes.models import (
-    Ingredient, IngredientRecipe, Recipe, Subscription,
-    Tag, User, UserFavorites, UserShoppingList)
 from djoser.serializers import UserSerializer
 from drf_extra_fields.fields import Base64ImageField
 from rest_framework import serializers
+
+from backend.recipes.constants import MIN_COOKING_TIME, MIN_INGREDIENT_AMOUNT
+from backend.recipes.models import (Ingredient, IngredientRecipe, Recipe,
+                                    Subscription, Tag, User, UserFavorites,
+                                    UserShoppingList)
 
 
 class FoodgramUserSerializer(UserSerializer):
