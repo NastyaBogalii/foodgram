@@ -7,7 +7,7 @@ load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.getenv('SECRET_KEY', ' ')
+SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-dev-key-for-local-only')
 
 DEBUG = os.getenv('DEBUG', 'False') == 'True'
 
@@ -61,7 +61,7 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'foodgram.wsgi.application'
 
-USE_SQLITE = os.getenv('DEBUG_SQLITE', 'False') == 'True'
+USE_SQLITE = os.getenv('SQLITE', 'False') == 'True'
 
 if USE_SQLITE:
     DATABASES = {
@@ -98,7 +98,7 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'ru-Ru'
 
 TIME_ZONE = 'Europe/Moscow'
 
@@ -138,7 +138,13 @@ REST_FRAMEWORK = {
         'django_filters.rest_framework.DjangoFilterBackend'
 
     ],
-
+    'DEFAULT_RENDERER_CLASSES': (
+        'rest_framework.renderers.JSONRenderer',
+        'rest_framework.renderers.BrowsableAPIRenderer',
+    ),
+    'DEFAULT_METADATA_CLASS': 'rest_framework.metadata.SimpleMetadata',
+    'DATETIME_FORMAT': '%d.%m.%Y %H:%M:%S',
+    'DATE_FORMAT': '%d.%m.%Y'
 }
 
 DJOSER = {
@@ -155,5 +161,6 @@ DJOSER = {
         'set_password': ['djoser.permissions.CurrentUserOrAdmin'],
         'user_create': ['rest_framework.permissions.AllowAny'],
         'token_create': ['rest_framework.permissions.AllowAny'],
-    }
+    },
+    'LOCALE': 'ru'
 }
