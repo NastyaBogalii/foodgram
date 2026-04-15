@@ -135,6 +135,17 @@
     * server_ip — IP вашего сервера.
     ```
 
+    - Пример файла .env
+    ```bash
+    POSTGRES_USER=User
+    POSTGRES_PASSWORD=password
+    POSTGRES_DB=django
+    DB_HOST=db
+    DB_PORT=5432
+    ALLOWED_HOSTS='localhost, 127.0.0.1, backend'
+    SECRET_KEY='secret_key'
+    ```
+
 5. Запустите docker compose в режиме демона:
 
     ```bash
