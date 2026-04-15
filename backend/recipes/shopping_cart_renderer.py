@@ -2,6 +2,7 @@ from datetime import datetime
 
 from django.template import loader
 
+
 def render_shopping_cart(ingredient_dict, recipes):
     with open('shopping_cart_template.txt', 'r', encoding='utf-8') as f:
         template_string = f.read()
