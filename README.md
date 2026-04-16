@@ -165,7 +165,7 @@
 ## Автор
 
 * **ФИО:** Богалий Анастасия Валентиновна
-* [**Email:**](djessika1213@gmail.com)
+* **Email:** [djessika1213@gmail.com](mailto:djessika1213@gmail.com)
 * **GitHub:** [Анастасия Богалий](https://github.com/NastyaBogalii)
 
 
