@@ -1,6 +1,7 @@
 from datetime import datetime
 from django.template import loader
 
+
 def render_shopping_cart(ingredient_dict, recipes):
     context = {
         'date': datetime.now().strftime('%d.%m.%Y'),
