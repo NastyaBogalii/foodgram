@@ -4,15 +4,6 @@ from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django_filters.rest_framework import DjangoFilterBackend
 from djoser.views import UserViewSet
-from recipes.filters import IngredientSearchFilter, RecipeFilter
-from recipes.models import (Ingredient, Recipe, Subscription, Tag,
-                            UserFavoritesModel, UserShoppingList)
-from recipes.permissions import IsAuthorOrReadOnly
-from recipes.serializers import (FoodgramUserSerializer, IngredientSerializer,
-                                 RecipeCreateUpdateSerializer,
-                                 RecipeReadSerializer, RecipeShortSerializer,
-                                 TagSerializer, UserFollowSerializer)
-from recipes.shopping_cart_renderer import render_shopping_cart
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -20,6 +11,17 @@ from rest_framework.permissions import (AllowAny, IsAuthenticated,
                                         IsAuthenticatedOrReadOnly)
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
+
+from api.filters import IngredientSearchFilter, RecipeFilter
+from recipes.models import (Ingredient, Recipe, Subscription, Tag,
+                            Favorites, ShoppingList)
+from api.permissions import IsAuthorOrReadOnly
+from api.serializers import (FoodgramUserSerializer, IngredientSerializer,
+                             RecipeCreateUpdateSerializer, TagSerializer,
+                             RecipeReadSerializer, RecipeShortSerializer,
+                             UserFollowSerializer)
+from recipes.shopping_cart_renderer import render_shopping_cart
+
 
 User = get_user_model()
 
@@ -89,27 +91,24 @@ class FoodgramUserViewSet(UserViewSet):
     def subscribe(self, request, pk):
         user = request.user
 
-        if user.id == pk:
-            if request.method == 'POST':
-                raise ValidationError('Нельзя подписаться на самого себя')
-            return Response(status=status.HTTP_204_NO_CONTENT)
-
         if request.method == 'DELETE':
             get_object_or_404(
                 Subscription, subscriber=user, author_id=pk).delete()
             return Response(status=status.HTTP_204_NO_CONTENT)
 
-        subscription, created = Subscription.objects.get_or_create(
+        if user.id == pk:
+            raise ValidationError('Нельзя подписаться на самого себя')
+
+        _, created = Subscription.objects.get_or_create(
             subscriber=user, author_id=pk)
 
         if not created:
             raise ValidationError(
-                f'Вы уже подписаны на пользователя '
-                f'{subscription.author.username}')
+                f'Вы уже подписаны на пользователя {user.username}')
 
         return Response(
             UserFollowSerializer(
-                subscription.author,
+                get_object_or_404(User, id=pk),
                 context={'request': request}).data,
             status=status.HTTP_201_CREATED)
 
@@ -120,7 +119,7 @@ class FoodgramUserViewSet(UserViewSet):
             UserFollowSerializer(
                 self.paginate_queryset(
                     User.objects.filter(
-                        followers__subscriber=request.user
+                        subscriptions_by_author__subscriber=request.user
                     ).select_related('avatar')),
                 many=True,
                 context={'request': request}).data).data)
@@ -160,31 +159,22 @@ class RecipeViewSet(ModelViewSet):
 
     def modify_collection(self, model, recipe_id, request):
         user = request.user
+
         if request.method == 'DELETE':
-            get_object_or_404(
-                model,
-                user=user,
-                recipe_id=recipe_id).delete()
+            get_object_or_404(model, user=user, recipe_id=recipe_id).delete()
             return Response(status=status.HTTP_204_NO_CONTENT)
 
         recipe = get_object_or_404(Recipe, pk=recipe_id)
-        obj, created = model.objects.get_or_create(user=user, recipe=recipe)
+        _, created = model.objects.get_or_create(user=user, recipe=recipe)
+
         if not created:
-            collection_name = self._get_collection_name(model)
+            collection_name = model._meta.verbose_name.lower()
             raise ValidationError(
                 f'Рецепт "{recipe.name}" уже добавлен в {collection_name}')
 
         return Response(
             RecipeShortSerializer(recipe, context={'request': request}).data,
             status=status.HTTP_201_CREATED)
-
-    def _get_collection_name(self, model):
-        model_name = model.__name__.lower()
-        collection_mapping = {
-            'userfavorites': 'избранное',
-            'usershoppinglist': 'список покупок',
-            'subscription': 'подписки'}
-        return collection_mapping.get(model_name, 'коллекцию')
 
     @action(
         detail=True,
@@ -194,7 +184,7 @@ class RecipeViewSet(ModelViewSet):
     )
     def favorite(self, request, pk=None):
         return self.modify_collection(
-            model=UserFavoritesModel,
+            model=Favorites,
             recipe_id=pk,
             request=request)
 
@@ -205,7 +195,7 @@ class RecipeViewSet(ModelViewSet):
         permission_classes=[IsAuthenticated])
     def shopping_cart(self, request, pk=None):
         return self.modify_collection(
-            model=UserShoppingList,
+            model=ShoppingList,
             recipe_id=pk,
             request=request)
 
@@ -215,16 +205,16 @@ class RecipeViewSet(ModelViewSet):
 def download_shopping_cart(self, request):
     user = request.user
 
-    recipe_ids = UserShoppingList.objects.filter(
+    recipe_ids = ShoppingList.objects.filter(
         user=user).values_list('recipe_id', flat=True)
 
     recipes = Recipe.objects.filter(id__in=recipe_ids).prefetch_related(
-        'ingredients_through__ingredient'
+        'ingredient_recipes__ingredient'
     )
 
     ingredient_dict = {}
     for recipe in recipes:
-        for ingredient_recipe in recipe.ingredients_through.all():
+        for ingredient_recipe in recipe.ingredient_recipes.all():
             ingredient = ingredient_recipe.ingredient
             amount = ingredient_recipe.amount
 
@@ -238,7 +228,7 @@ def download_shopping_cart(self, request):
     content = render_shopping_cart(ingredient_dict, recipes)
 
     return FileResponse(
-        content.encode('utf-8'),
+        content,
         filename='shopping_cart_list.txt',
         as_attachment=True,
         content_type='text/plain'

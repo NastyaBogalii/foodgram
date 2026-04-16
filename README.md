@@ -92,7 +92,8 @@
 8. Импортировать базу данных:
 
    ```python
-   python3 manage.py load_data
+   python3 manage.py load_tags
+   python3 manage.py load_ingredients
    ```
 
 9. Запустить сервер:
@@ -103,56 +104,46 @@
 
 ### Запуск проекта на удалённом сервере
 
-1. Подключитесь к удаленному серверу
+1. Создайте директорию для проекта и перейдите в неё:
 
-    ```bash
-    ssh -i путь_до_файла_с_SSH_ключом/название_файла_с_SSH_ключом имя_пользователя@ip_адрес_сервера 
-    ```
+   ```bash
+   mkdir foodgram
+   cd foodgram
+   ```
 
-2. Создайте на сервере директорию foodgram через терминал
+2. Клонируйте репозиторий
+   ```python
+   git clone https://github.com/NastyaBogalii/foodgram.git
+   ```
 
-    ```bash
-    mkdir foodgram
-    ```
+3. В директорию foodgram/ скопируйте файлы docker-compose.production.yml и .env: 
+ 
+    ```bash 
+    scp -i path_to_SSH/SSH_name docker-compose.production.yml username@server_ip:/home/username/foodgram/docker-compose.production.yml 
+    * ath_to_SSH — путь к файлу с SSH-ключом; 
+    * SSH_name — имя файла с SSH-ключом (без расширения); 
+    * username — ваше имя пользователя на сервере; 
+    * server_ip — IP вашего сервера. 
+    ``` 
+ 
+    - Пример файла .env 
+    ```bash 
+    POSTGRES_USER=User 
+    POSTGRES_PASSWORD=password 
+    POSTGRES_DB=django 
+    DB_HOST=db 
+    DB_PORT=5432 
+    ALLOWED_HOSTS='localhost, 127.0.0.1, backend' 
+    SECRET_KEY='secret_key' 
+    ``` 
 
-3. Установка docker compose на сервер:
-
-    ```bash
-    sudo apt update
-    sudo apt install curl
-    curl -fSL https://get.docker.com -o get-docker.sh
-    sudo sh ./get-docker.sh
-    sudo apt-get install docker-compose-plugin
-    ```
-
-4. В директорию foodgram/ скопируйте файлы docker-compose.production.yml и .env:
-
-    ```bash
-    scp -i path_to_SSH/SSH_name docker-compose.production.yml username@server_ip:/home/username/foodgram/docker-compose.production.yml
-    * ath_to_SSH — путь к файлу с SSH-ключом;
-    * SSH_name — имя файла с SSH-ключом (без расширения);
-    * username — ваше имя пользователя на сервере;
-    * server_ip — IP вашего сервера.
-    ```
-
-    - Пример файла .env
-    ```bash
-    POSTGRES_USER=User
-    POSTGRES_PASSWORD=password
-    POSTGRES_DB=django
-    DB_HOST=db
-    DB_PORT=5432
-    ALLOWED_HOSTS='localhost, 127.0.0.1, backend'
-    SECRET_KEY='secret_key'
-    ```
-
-5. Запустите docker compose в режиме демона:
+4. Запустите docker compose в режиме демона:
 
     ```bash
     sudo docker compose -f docker-compose.production.yml up -d
     ```
 
-6. Выполните миграции, соберите статические файлы бэкенда и скопируйте их в /backend_static/static/:
+5. Выполните миграции, соберите статические файлы бэкенда и скопируйте их в /backend_static/static/:
 
     ```bash
     sudo docker compose -f docker-compose.production.yml exec backend python manage.py migrate
@@ -160,43 +151,12 @@
     sudo docker compose -f docker-compose.production.yml exec backend cp -r /app/collected_static/. /backend_static/static/
     ```
 
-7. На сервере в редакторе nano откройте конфиг Nginx:
-
-    ```bash
-    sudo nano /etc/nginx/sites-enabled/default
-    ```
-
-8. Измените настройки location в секции server:
-
-    ```bash
-    location / {
-        proxy_set_header Host $http_host;
-        proxy_pass http://127.0.0.1:8080;
-    }
-    ```
-
-9. Проверьте работоспособность конфига Nginx:
-
-    ```bash
-    sudo nginx -t
-    ```
-    Если ответ в терминале такой, значит, ошибок нет:
-    ```bash
-    nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
-    nginx: configuration file /etc/nginx/nginx.conf test is successful
-    ```
-
-10. Перезапускаем Nginx
-    ```bash
-    sudo service nginx reload
-    ```
-
-11. Создаём суперпользователя
+6. Создаём суперпользователя
    ```python
    docker-compose exec backend python manage.py createsuperuser
    ```
 
-12. Загружаем ингредиенты и теги в базу данных:
+7. Загружаем ингредиенты и теги в базу данных:
    ```python
    docker-compose exec backend python manage.py loaddata ingredients.json
    docker-compose exec backend python manage.py loaddata tags.json
@@ -205,7 +165,7 @@
 ## Автор
 
 * **ФИО:** Богалий Анастасия Валентиновна
-* **Email:** djessika1213@gmail.com
+* [**Email:**](djessika1213@gmail.com)
 * **GitHub:** [Анастасия Богалий](https://github.com/NastyaBogalii)
 
 

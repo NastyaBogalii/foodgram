@@ -1,11 +1,14 @@
+from collections import Counter
 from djoser.serializers import UserSerializer
 from drf_extra_fields.fields import Base64ImageField
 from rest_framework import serializers
 
-from backend.recipes.constants import MIN_COOKING_TIME, MIN_INGREDIENT_AMOUNT
-from backend.recipes.models import (Ingredient, IngredientRecipe, Recipe,
-                                    Subscription, Tag, User, UserFavorites,
-                                    UserShoppingList)
+from recipes.constants import MIN_COOKING_TIME, MIN_INGREDIENT_AMOUNT
+from recipes.models import (Ingredient, IngredientRecipe, Recipe,
+                            Subscription, Tag, User, Favorites, ShoppingList)
+
+COOKING_TIME_MIN_MESSAGE = 'Время притоговления меньше одной минуты'
+MIN_AMOUNT_MESSAGE = 'Количество может быть только положительным'
 
 
 class FoodgramUserSerializer(UserSerializer):
@@ -65,11 +68,7 @@ class IngredientRecipeWriteSerializer(serializers.Serializer):
         queryset=Ingredient.objects.all(),
         source='ingredient'
     )
-    amount = serializers.IntegerField(
-        min_value=MIN_INGREDIENT_AMOUNT,
-        error_messages={
-            'min_value':
-            (f'Количество должно быть не менее {MIN_INGREDIENT_AMOUNT}.')})
+    amount = serializers.IntegerField(min_value=MIN_INGREDIENT_AMOUNT)
 
 
 class RecipeReadSerializer(serializers.ModelSerializer):
@@ -77,7 +76,7 @@ class RecipeReadSerializer(serializers.ModelSerializer):
     author = FoodgramUserSerializer(read_only=True)
     ingredients = IngredientRecipeReadSerializer(
         many=True,
-        source='ingredientrecipe_set',
+        source='ingredient_recipes',
         read_only=True
     )
     is_favorited = serializers.SerializerMethodField()
@@ -93,15 +92,15 @@ class RecipeReadSerializer(serializers.ModelSerializer):
 
     def _is_recipe_in_user_collection(self, recipe, model):
         request = self.context.get('request')
-        if not request or request.user.is_anonymous:
-            return False
-        return model.objects.filter(user=request.user, recipe=recipe).exists()
+        return (request and not request.user.is_anonymous
+                and model.objects.filter(
+                    user=request.user, recipe=recipe).exists())
 
     def get_is_favorited(self, recipe):
-        return self._is_recipe_in_user_collection(recipe, UserFavorites)
+        return self._is_recipe_in_user_collection(recipe, Favorites)
 
     def get_is_in_shopping_cart(self, recipe):
-        return self._is_recipe_in_user_collection(recipe, UserShoppingList)
+        return self._is_recipe_in_user_collection(recipe, ShoppingList)
 
 
 class RecipeCreateUpdateSerializer(serializers.ModelSerializer):
@@ -135,20 +134,15 @@ class RecipeCreateUpdateSerializer(serializers.ModelSerializer):
                 f'Список {item_type} не может быть пустым.')
 
         item_ids = [id_getter(item) for item in items]
-        seen = set()
-        duplicates = set()
-
-        for item_id in item_ids:
-            if item_id in seen:
-                duplicates.add(item_id)
-            else:
-                seen.add(item_id)
+        duplicates = [
+            item_id for item_id, count in Counter(
+                item_ids).items() if count > 1]
 
         if duplicates:
-            sorted_duplicates = sorted(duplicates)
             raise serializers.ValidationError(
-                (f'Id Дублирующихся {item_type} в списке: '
-                 f'{", ".join(map(str, sorted_duplicates))}.'))
+                f'Id дублирующихся {item_type} в списке: '
+                f'{sorted(duplicates)}.')
+
         return items
 
     def validate_ingredients(self, ingredients):
@@ -165,7 +159,7 @@ class RecipeCreateUpdateSerializer(serializers.ModelSerializer):
 
     def _set_tags_and_ingredients(self, instance, tags, ingredients):
         instance.tags.set(tags)
-        instance.ingredientrecipe_set.all().delete()
+        getattr(instance, 'ingredient_recipes').all().delete()
         IngredientRecipe.objects.bulk_create(
             IngredientRecipe(
                 recipe=instance,
@@ -185,7 +179,7 @@ class RecipeCreateUpdateSerializer(serializers.ModelSerializer):
         tags = validated_data.pop('tags', instance.tags.all())
         ingredients = validated_data.pop(
             'ingredients',
-            list(instance.ingredientrecipe_set.all())
+            list(getattr(instance, 'ingredient_recipes').all())
         )
         self._set_tags_and_ingredients(instance, tags, ingredients)
         return super().update(instance, validated_data)

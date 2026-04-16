@@ -1,47 +1,39 @@
 import json
 from pathlib import Path
 
-from django.apps import apps
 from django.conf import settings
 from django.core.management.base import BaseCommand
 
 
 class BaseImportCommand(BaseCommand):
-    """Базовый класс для команд импорта данных из JSON-файлов."""
-
-    MODELS_MAP = {
-        'tags': apps.get_model('recipes', 'Tag'),
-        'ingredients': apps.get_model('recipes', 'Ingredient')
-    }
-
-    def add_arguments(self, parser):
-        parser.add_argument(
-            '--data_type',
-            type=str,
-            required=True,
-            choices=self.MODELS_MAP.keys(),
-            help='Тип данных для загрузки (tags или ingredients)'
-        )
+    model_class = None
 
     def handle(self, *args, **kwargs):
         try:
-            data_type = kwargs['data_type']
+            model = self.model_class
+            if model is None:
+                raise ValueError("Атрибут model_class не установлен в команде")
+            data_type = model.__name__.lower()
             file_path = Path(
                 settings.BASE_DIR).parent / 'data' / f'{data_type}.json'
 
             with open(file_path, encoding='utf-8') as file:
-                data = json.load(file)
+                created = model.objects.bulk_create(
+                    (model(**item) for item in json.load(file)),
+                    ignore_conflicts=True)
 
-            model = self.MODELS_MAP[data_type]
-            created = model.objects.bulk_create(
-                (model(**item) for item in data),
-                ignore_conflicts=True
-            )
+            count = len(created)
+            if count % 10 == 1 and count % 100 != 11:
+                object_word = 'объект'
+            elif (2 <= count % 10 <= 4
+                  and (count % 100 < 10 or count % 100 >= 20)):
+                object_word = 'объекта'
+            else:
+                object_word = 'объектов'
 
             self.stdout.write(
                 self.style.SUCCESS(
-                    f'Добавлено {len(created)} объектов '
-                    f'из файла "{file_path}"'
+                    f'Добавлено {count} {object_word} из файла "{file_path}"'
                 )
             )
 
@@ -49,19 +41,3 @@ class BaseImportCommand(BaseCommand):
             self.stderr.write(
                 self.style.ERROR(f'Произошла ошибка: {e}, в файле {file_path}')
             )
-
-
-class ImportTagsCommand(BaseImportCommand):
-    help = 'Импорт тегов из JSON-файла'
-
-    def handle(self, *args, **kwargs):
-        kwargs['data_type'] = 'tags'
-        super().handle(*args, **kwargs)
-
-
-class ImportIngredientsCommand(BaseImportCommand):
-    help = 'Импорт ингредиентов из JSON-файла'
-
-    def handle(self, *args, **kwargs):
-        kwargs['data_type'] = 'ingredients'
-        super().handle(*args, **kwargs)

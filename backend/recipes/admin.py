@@ -1,71 +1,127 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.db.models import Count
-from django.utils.html import format_html
 from django.utils.safestring import mark_safe
+
 from recipes.models import (Ingredient, IngredientRecipe, Recipe, Subscription,
-                            Tag, User, UserFavorites, UserShoppingList)
+                            Tag, User, Favorites, ShoppingList)
 
 
-@admin.register(User)
-class UserAdmin(UserAdmin):
+class BaseCountAdmin(admin.ModelAdmin):
+    """Базовый класс для моделей с подсчётом связанных объектов"""
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        annotations = self.get_annotations()
+        return qs.annotate(**annotations)
+
+    def get_annotations(self):
+        return {}
+
+    @admin.display(description='Рецепты')
+    def recipes_count(self, obj):
+        if hasattr(obj, 'recipes_count'):
+            return obj.recipes_count
+        return 0
+    recipes_count.admin_order_field = 'recipes_count'
+
+
+class HasRecipesFilter(admin.SimpleListFilter):
+    title = 'Есть рецепты'
+    parameter_name = 'has_recipes'
+
+    def lookups(self, request, model_admin):
+        return [
+            ('yes', 'Да'),
+            ('no', 'Нет'),
+        ]
+
+    def queryset(self, request, queryset):
+        value = self.value()
+        if value == 'yes':
+            return queryset.filter(recipes__isnull=False).distinct()
+        elif value == 'no':
+            return queryset.filter(recipes__isnull=True)
+        return queryset
+
+
+class HasSubscriptionsFilter(admin.SimpleListFilter):
+    title = 'Есть подписки'
+    parameter_name = 'has_subscriptions'
+
+    def lookups(self, request, model_admin):
+        return [
+            ('yes', 'Да'),
+            ('no', 'Нет'),
+        ]
+
+    def queryset(self, request, queryset):
+        value = self.value()
+        if value == 'yes':
+            return queryset.filter(subscriptions__isnull=False).distinct()
+        elif value == 'no':
+            return queryset.filter(subscriptions__isnull=True)
+        return queryset
+
+
+class HasFollowersFilter(admin.SimpleListFilter):
+    title = 'Есть подписчики'
+    parameter_name = 'has_followers'
+
+    def lookups(self, request, model_admin):
+        return [
+            ('yes', 'Да'),
+            ('no', 'Нет'),
+        ]
+
+    def queryset(self, request, queryset):
+        value = self.value()
+        if value == 'yes':
+            return queryset.filter(
+                author_subscriptions__isnull=False).distinct()
+        elif value == 'no':
+            return queryset.filter(author_subscriptions__isnull=True)
+        return queryset
+
+
+@admin.register(BaseCountAdmin, User)
+class UserAdmin(BaseCountAdmin, UserAdmin):
     list_display = [
-        'id', 'username', 'full_name', 'email',
-        'avatar_preview', 'recipes_count', 'subscriptions_count',
-        'followers_count'
-    ]
+        'id', 'username', 'full_name', 'email', 'recipes_count',
+        'avatar_preview', 'subscriptions_count', 'followers_count']
     search_fields = ['username', 'email', 'first_name', 'last_name']
     list_filter = [
-        'is_staff', 'is_active',
-        'has_recipes', 'has_subscriptions', 'has_followers'
-    ]
+        'is_staff', 'is_active', HasRecipesFilter,
+        HasSubscriptionsFilter, HasFollowersFilter]
 
-    @admin.display(description='ФИО')
+    def get_annotations(self):
+        return {
+            'recipes_count': Count('recipes', distinct=True),
+            'subscriptions_count': Count('subscriptions', distinct=True),
+            'followers_count': Count('author_subscriptions', distinct=True)
+        }
+
+    @admin.display(description='ФИО', admin_order_field='first_name')
     def full_name(self, user):
         return f'{user.first_name} {user.last_name}'
-
-    full_name.admin_order_field = 'first_name'
 
     @admin.display(description='Аватар')
     def avatar_preview(self, user):
         if user.avatar:
-            return format_html(
-                '<img '
-                'src="{}" '
-                'style="width: 40px; height: 40px; border-radius: 50%;"'
-                '>',
-                user.avatar.url)
-        return 'Нет аватара'
+            return mark_safe(
+                f'<img src="{user.avatar.url}" '
+                'style="width: 40px; height: 40px; border-radius: 50%;">'
+            )
+        return ''
 
-    @admin.display(description='Количество рецептов')
-    def recipes_count(self, user):
-        return user.recipes.count()
-    recipes_count.admin_order_field = 'recipe_count'
-
-    @admin.display(description='Количество подписок')
+    @admin.display(description='Подписки')
     def subscriptions_count(self, user):
         return user.subscriptions.count()
     subscriptions_count.admin_order_field = 'subscriptions_count'
 
-    @admin.display(description='Количество подписчиков')
+    @admin.display(description='Подписчики')
     def followers_count(self, user):
         return user.author_subscriptions.count()
     followers_count.admin_order_field = 'followers_count'
-
-    @admin.display(boolean=True, description='Есть рецепты')
-    def has_recipes(self, user):
-        return user.recipes.exists()
-
-    @admin.display(boolean=True, description='Есть подписки')
-    def has_subscriptions(self, user):
-        return user.subscriptions.exists()
-
-    has_subscriptions.admin_order_field = 'has_subscriptions'
-
-    @admin.display(boolean=True, description='Есть подписчики')
-    def has_followers(self, user):
-        return user.author_subscriptions.exists()
-    has_followers.admin_order_field = 'has_followers'
 
     fieldsets = (
         (None, {'fields': ('username', 'password')}),
@@ -77,29 +133,15 @@ class UserAdmin(UserAdmin):
         }),
     )
 
-    def get_queryset(self, request):
-        qs = super().get_queryset(request)
-        return qs.annotate(
-            recipe_count=Count('recipes', distinct=True),
-            subscriptions_count=Count('subscriptions', distinct=True),
-            followers_count=Count('author_subscriptions', distinct=True)
-        )
-
 
 @admin.register(Tag)
-class TagAdmin(admin.ModelAdmin):
+class TagAdmin(BaseCountAdmin):
     list_display = ['id', 'name', 'slug', 'recipes_count']
     search_fields = ['name', 'slug']
     prepopulated_fields = {'slug': ('name',)}
 
-    @admin.display(description='Количество рецептов')
-    def recipes_count(self, tag):
-        return tag.recipes.count()
-    recipes_count.admin_order_field = 'recipes_count'
-
-    def get_queryset(self, request):
-        qs = super().get_queryset(request)
-        return qs.annotate(recipes_count=Count('recipes'))
+    def get_annotations(self):
+        return {'recipes_count': Count('recipes')}
 
 
 class IngredientRecipeInline(admin.TabularInline):
@@ -109,27 +151,14 @@ class IngredientRecipeInline(admin.TabularInline):
 
 
 @admin.register(Ingredient)
-class IngredientAdmin(admin.ModelAdmin):
-    list_display = ['id', 'name', 'measurement_unit', 'recipes_count']
+class IngredientAdmin(BaseCountAdmin):
+    list_display = ['id', 'name', 'measurement_unit',
+                    'recipes_count', 'has_recipes']
     search_fields = ['name', 'measurement_unit']
-    list_filter = ['measurement_unit', 'has_recipes']
+    list_filter = ['measurement_unit', HasRecipesFilter]
 
-    @admin.display(description='Количество рецептов')
-    def recipes_count(self, ingredient):
-        return ingredient.ingredientrecipe_set.count()
-    recipes_count.admin_order_field = 'recipes_count'
-
-    @admin.display(boolean=True, description='Есть в рецептах')
-    def has_recipes(self, ingredient):
-        return ingredient.ingredientrecipe_set.exists()
-    has_recipes.admin_order_field = 'has_recipes'
-
-    def get_queryset(self, request):
-        qs = super().get_queryset(request)
-        return qs.annotate(
-            recipes_count=Count('ingredientrecipe'),
-            has_recipes=Count('ingredientrecipe')
-        )
+    def get_annotations(self):
+        return {'recipes_count': Count('ingredientrecipes')}
 
 
 class CookingTimeFilter(admin.SimpleListFilter):
@@ -137,60 +166,47 @@ class CookingTimeFilter(admin.SimpleListFilter):
     parameter_name = 'cooking_time'
 
     def lookups(self, request, model_admin):
-        cooking_times = list(Recipe.objects.values_list(
-            'cooking_time', flat=True))
-        if not cooking_times:
-            return [
-                ('fast', 'Быстрые (<15 мин)'),
-                ('medium', 'Средние (15–60 мин)'),
-                ('long', 'Долгие (>60 мин)')
-            ]
-        sorted_times = sorted(cooking_times)
+        unique_cooking_times = set(
+            Recipe.objects.values_list('cooking_time', flat=True))
+
+        if len(unique_cooking_times) < 3:
+            return []
+
+        sorted_times = sorted(unique_cooking_times)
         n = len(sorted_times)
+
         fast_threshold = sorted_times[n // 3]
         medium_threshold = sorted_times[2 * n // 3]
 
-        fast_count = sum(1 for t in cooking_times if t <= fast_threshold)
-        medium_count = sum(1 for t in cooking_times
-                           if fast_threshold < t <= medium_threshold)
+        fast_count = sum(t <= fast_threshold for t in unique_cooking_times)
+        medium_count = sum(
+            fast_threshold < t <= medium_threshold
+            for t in unique_cooking_times)
         long_count = n - fast_count - medium_count
+        self.thresholds = {
+            'fast': (None, fast_threshold),
+            'medium': (fast_threshold, medium_threshold),
+            'long': (medium_threshold, None)
+        }
 
         return [
             ('fast', f'Быстрые (≤{fast_threshold} мин) ({fast_count})'),
             ('medium', (
-                f'Средние ({fast_threshold + 1}–{medium_threshold} мин) '
-                f'({medium_count})')),
-            ('long', f'Долгие (> {medium_threshold} мин) ({long_count})')]
+                f'Средние ({fast_threshold + 1} – {medium_threshold} '
+                f'мин) ({medium_count})')),
+            ('long', f'Долгие (> {medium_threshold} мин) ({long_count})')
+        ]
 
     def queryset(self, request, queryset):
         value = self.value()
-        if value == 'fast':
-            cooking_times = list(Recipe.objects.values_list(
-                'cooking_time', flat=True))
-            if cooking_times:
-                sorted_times = sorted(cooking_times)
-                n = len(sorted_times)
-                fast_threshold = sorted_times[n // 3]
-                return queryset.filter(cooking_time__lte=fast_threshold)
-        elif value == 'medium':
-            cooking_times = list(Recipe.objects.values_list(
-                'cooking_time', flat=True))
-            if cooking_times:
-                sorted_times = sorted(cooking_times)
-                n = len(sorted_times)
-                fast_threshold = sorted_times[n // 3]
-                medium_threshold = sorted_times[2 * n // 3]
-                return queryset.filter(
-                    cooking_time__gt=fast_threshold,
-                    cooking_time__lte=medium_threshold)
-        elif value == 'long':
-            cooking_times = list(Recipe.objects.values_list(
-                'cooking_time', flat=True))
-            if cooking_times:
-                sorted_times = sorted(cooking_times)
-                n = len(sorted_times)
-                medium_threshold = sorted_times[2 * n // 3]
-                return queryset.filter(cooking_time__gt=medium_threshold)
+        if value and hasattr(self, 'thresholds') and value in self.thresholds:
+            lower, upper = self.thresholds[value]
+            if lower is None:
+                return queryset.filter(cooking_time__lte=upper)
+            elif upper is None:
+                return queryset.filter(cooking_time__gt=lower)
+            else:
+                return queryset.filter(cooking_time__range=(lower + 1, upper))
         return queryset
 
 
@@ -202,7 +218,7 @@ class RecipeAdmin(admin.ModelAdmin):
     ]
     search_fields = [
         'name', 'author__username',
-        'tags__name', 'ingredientrecipe__ingredient__name'
+        'tags__name', 'ingredients__name'
     ]
     list_filter = ['tags', 'author', CookingTimeFilter]
 
@@ -210,39 +226,32 @@ class RecipeAdmin(admin.ModelAdmin):
     def favorites_count(self, recipe):
         return recipe.favorites.count()
 
-    @mark_safe
     @admin.display(description='Ингредиенты')
     def ingredients_list(self, recipe):
-        ingredient_recipes = recipe.ingredientrecipe_set.select_related(
+        ingredient_recipes = recipe.ingredientrecipes.select_related(
             'ingredient').all()
-        if not ingredient_recipes:
-            return 'Нет ингредиентов'
-        items = []
-        for ir in ingredient_recipes:
-            ingredient = ir.ingredient
-            items.append(
-                f'{ingredient.name} ({ingredient.measurement_unit}) '
-                f'— {ir.amount}'
-            )
-        return format_html('<br>'.join(items))
+        items = [
+            (f'{ir.ingredient.name} ({ir.ingredient.measurement_unit}) '
+             f'— {ir.amount}')
+            for ir in ingredient_recipes
+        ]
+        return '<br>'.join(items)
 
-    @mark_safe
     @admin.display(description='Теги')
     def tags_list(self, recipe):
         tags = recipe.tags.all()
-        if not tags:
-            return 'Нет тегов'
-        return format_html(', '.join([tag.name for tag in tags]))
+        return ', '.join(tag.name for tag in tags)
 
-    @mark_safe
     @admin.display(description='Изображение')
     def image_preview(self, recipe):
         if recipe.image:
             img_template = (
                 '<img src="{}" '
-                'style="width: 50px; height: 50px; object-fit: cover;">')
-            return format_html(img_template, recipe.image.url)
-        return 'Нет изображения'
+                'style="width: 50px; height: 50px; object-fit: cover;">'
+            )
+            return img_template.format(recipe.image.url)
+        return ''
+
     inlines = [IngredientRecipeInline]
     fieldsets = (
         ('Основная информация', {
@@ -268,40 +277,18 @@ class IngredientRecipeAdmin(admin.ModelAdmin):
 
 @admin.register(Subscription)
 class SubscriptionAdmin(admin.ModelAdmin):
-    list_display = ('id', 'user_display', 'following_display', 'created_at ')
+    list_display = ('id', 'user', 'following', 'created_at')
     search_fields = ('author__username', 'subscriber__username')
     list_filter = ('user',)
     readonly_fields = ('id',)
 
-    @admin.display(description='Кто подписан')
-    def user_display(self, follow):
-        return follow.user.username
 
-    @admin.display(description='На кого подписан')
-    def following_display(self, follow):
-        return follow.following.username
-
-    user_display.admin_order_field = 'user__username'
-    following_display.admin_order_field = 'following__username'
-
-
-class BaseRecipeAdmin(admin.ModelAdmin):
+class UserRecipeRelationAdmin(admin.ModelAdmin):
     search_fields = ('user__username', 'recipe__name')
-    list_display = ('id', 'user_display', 'recipe_display')
+    list_display = ('id', 'user', 'recipe')
     list_filter = ('user',)
     readonly_fields = ('id',)
 
-    @admin.display(description=('Пользователь'))
-    def user_display(self, obj):
-        return obj.user.username
 
-    @admin.display(description=('Рецепт'))
-    def recipe_display(self, obj):
-        return obj.recipe.name
-
-    recipe_display.admin_order_field = 'recipe__name'
-    user_display.admin_order_field = 'user__username'
-
-
-admin.site.register(UserFavorites, BaseRecipeAdmin)
-admin.site.register(UserShoppingList, BaseRecipeAdmin)
+admin.site.register(Favorites, UserRecipeRelationAdmin)
+admin.site.register(ShoppingList, UserRecipeRelationAdmin)

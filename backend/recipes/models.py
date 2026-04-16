@@ -1,17 +1,15 @@
 from django.contrib.auth.models import AbstractUser
 from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator, RegexValidator
+from django.core.validators import MinValueValidator
 from django.db import models
-from recipes.constants import (COOKING_TIME_MIN_MESSAGE, EMAIL_MAX_LENGTH,
-                               INGREDIENT_MAX_LENGTH_MEASURE_UNIT,
-                               INGREDIENT_MAX_LENGTH_NAME, MIN_AMOUNT_MESSAGE,
+from recipes.constants import (EMAIL_MAX_LENGTH, USER_MAX_LENGTH,
+                               INGREDIENT_MAX_LENGTH_NAME, TAG_MAX_LENGTH,
                                MIN_COOKING_TIME, RECIPE_MAX_LENGTH,
-                               TAG_MAX_LENGTH, USER_MAX_LENGTH)
+                               INGREDIENT_MAX_LENGTH_MEASURE_UNIT)
 
-slug_validator = RegexValidator(
-    regex=r'^[-a-zA-Z0-9_]+$',
-    message='Поле slug может содержать только буквы, цифры и символы - _')
+COOKING_TIME_MIN_MESSAGE = 'Время притоговления меньше одной минуты'
+MIN_AMOUNT_MESSAGE = 'Количество может быть только положительным'
 
 
 class User(AbstractUser):
@@ -32,7 +30,7 @@ class User(AbstractUser):
         'Аватарка', upload_to='backend/api/images')
 
     class Meta:
-        ordering = ['username']
+        ordering = ('username',)
         verbose_name = 'Пользователь'
         verbose_name_plural = 'Пользователи'
 
@@ -44,11 +42,11 @@ class Tag(models.Model):
     name = models.CharField(
         'Tэг', max_length=TAG_MAX_LENGTH, unique=True)
     slug = models.SlugField(
-        'Идентификатор', max_length=TAG_MAX_LENGTH, unique=True,
-        blank=True, null=True, validators=[slug_validator])
+        'Идентификатор', max_length=TAG_MAX_LENGTH,
+        unique=True, blank=True, null=True, )
 
     class Meta:
-        ordering = ['name']
+        ordering = ('name',)
         verbose_name = 'Тэг'
         verbose_name_plural = 'Тэги'
 
@@ -102,18 +100,16 @@ class Recipe(models.Model):
 
 class IngredientRecipe(models.Model):
     ingredient = models.ForeignKey(
-        'Продукт', Ingredient, related_name='recipes_through',
-        on_delete=models.CASCADE)
-    recipe = models.ForeignKey(
-        'Рецепт', Recipe, related_name='ingredients_through',
-        on_delete=models.CASCADE)
+        'Продукт', Ingredient, on_delete=models.CASCADE)
+    recipe = models.ForeignKey('Рецепт', Recipe, on_delete=models.CASCADE)
     amount = models.PositiveSmallIntegerField(
-        'Количество продукта',
+        'Количество',
         validators=[MinValueValidator(MIN_COOKING_TIME,
                     message=MIN_AMOUNT_MESSAGE)]
     )
 
     class Meta:
+        default_related_name = 'ingredient_recipes'
         verbose_name = 'Продукт в рецепте'
         verbose_name_plural = 'Продукты в рецепте'
 
@@ -126,22 +122,19 @@ class Subscription(models.Model):
     subscriber = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
-        related_name='subscriptions',
+        related_name='subscriptions_by_subscriber',
         verbose_name='Подписчик'
     )
     author = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
-        related_name='followed_by',
+        related_name='subscriptions_by_author',
         verbose_name='Автор'
     )
 
     class Meta:
         verbose_name = 'Подписка'
         verbose_name_plural = 'Подписки'
-        indexes = [
-            models.Index(fields=['subscriber', 'author']),
-        ]
         constraints = [
             models.UniqueConstraint(
                 fields=['subscriber', 'author'],
@@ -172,7 +165,7 @@ class BaseUserRecipeModel(models.Model):
                 name='unique_user_recipe')]
 
 
-class UserFavorites(BaseUserRecipeModel):
+class Favorites(BaseUserRecipeModel):
 
     class Meta(BaseUserRecipeModel.Meta):
         verbose_name = 'Избранный рецепт пользователя'
@@ -183,11 +176,12 @@ class UserFavorites(BaseUserRecipeModel):
         return f'Избранные рецепты пользователя {self.user.username}'
 
 
-class UserShoppingList(BaseUserRecipeModel):
+class ShoppingList(BaseUserRecipeModel):
 
     class Meta(BaseUserRecipeModel.Meta):
         verbose_name = 'Список покупок'
-        default_related_name = 'shopping_list'
+        verbose_name_plural = 'Списки покупок'
+        default_related_name = 'shoppinglist'
 
     def __str__(self):
         return f'Список покупок пользователя {self.user.username}'
