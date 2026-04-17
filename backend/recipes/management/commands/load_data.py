@@ -3,7 +3,6 @@ from pathlib import Path
 
 from django.conf import settings
 from django.core.management.base import BaseCommand
-from django.utils.translation import ngettext
 
 
 class BaseImportCommand(BaseCommand):
@@ -21,12 +20,10 @@ class BaseImportCommand(BaseCommand):
                     (model(**item) for item in json.load(file)),
                     ignore_conflicts=True)
 
-            count = len(created)
-            object_word = ngettext('объект', 'объектов', count)
-
             self.stdout.write(
                 self.style.SUCCESS(
-                    f'Добавлено {count} {object_word} из файла "{file_path}"'))
+                    f'Количество успешно добавленных элементов: '
+                    f'{len(created)}'))
 
         except Exception as e:
             self.stderr.write(

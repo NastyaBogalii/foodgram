@@ -11,10 +11,11 @@ from recipes.models import (Ingredient, RecipeIngredient, Recipe,
 
 class FoodgramUserSerializer(UserSerializer):
     is_subscribed = serializers.SerializerMethodField(read_only=True)
+    avatar = serializers.ImageField(read_only=True)
 
     class Meta:
         model = User
-        fields = UserSerializer.Meta.fields + ('is_subscribed',)
+        fields = (*UserSerializer.Meta.fields, 'is_subscribed', 'avatar')
         read_only_fields = fields
 
     def get_is_subscribed(self, user_instance):
@@ -154,11 +155,11 @@ class RecipeCreateUpdateSerializer(serializers.ModelSerializer):
         instance.recipe_ingredients.all().delete()
 
         if ingredients:
-            RecipeIngredient.objects.bulk_create([
+            RecipeIngredient.objects.bulk_create(
                 RecipeIngredient(
                     recipe=instance,
                     ingredient=item['ingredient'],
-                    amount=item['amount']) for item in ingredients])
+                    amount=item['amount']) for item in ingredients)
 
     def create(self, validated_data):
         recipe = super().create(validated_data)
@@ -197,6 +198,9 @@ class UserFollowSerializer(UserSerializer):
 
     def get_recipes(self, user):
         return RecipeShortSerializer(
-            user.recipes.all()[:int(self.context.get(
-                'request').query_params.get('limit', 10**10))],
-            many=True, context=self.context).data
+            user.recipes.all()[:int(
+                self.context.get('request').query_params.get('limit', 10**10)
+            )],
+            many=True,
+            context=self.context
+        ).data

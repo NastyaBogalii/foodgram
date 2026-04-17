@@ -3,24 +3,12 @@ from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
-from django.utils.translation import ngettext
 
 from recipes.constants import (EMAIL_MAX_LENGTH, USER_MAX_LENGTH,
                                INGREDIENT_MAX_LENGTH_NAME, TAG_MAX_LENGTH,
                                MIN_COOKING_TIME, RECIPE_MAX_LENGTH,
                                INGREDIENT_MAX_LENGTH_MEASURE_UNIT,
                                MIN_INGREDIENT_AMOUNT)
-
-
-def get_cooking_time_min_message(min_value):
-    minute_form = ngettext('минута', 'минуты', min_value)
-    if min_value >= 5:
-        minute_form = 'минут'
-    return f'Время приготовления меньше {min_value} {minute_form}'
-
-
-def get_amount_min_message(min_value):
-    return f'Количество может быть только больше {min_value}'
 
 
 class User(AbstractUser):
@@ -95,10 +83,11 @@ class Recipe(models.Model):
         Tag, verbose_name='Тэги')
     cooking_time = models.PositiveSmallIntegerField(
         'Время приготовления',
-        validators=[MinValueValidator(MIN_COOKING_TIME,
-                                      message=get_cooking_time_min_message(
-                                          MIN_COOKING_TIME))]
-    )
+        validators=[
+            MinValueValidator(
+                MIN_COOKING_TIME,
+                message=(f'Время приготовления должно быть не менее '
+                         f'{MIN_COOKING_TIME}'))])
     created_at = models.DateTimeField(
         auto_now_add=True, verbose_name='Дата создания')
 
@@ -118,9 +107,11 @@ class RecipeIngredient(models.Model):
     recipe = models.ForeignKey('Рецепт', Recipe, on_delete=models.CASCADE)
     amount = models.PositiveSmallIntegerField(
         'Количество',
-        validators=[MinValueValidator(MIN_INGREDIENT_AMOUNT,
-                    message=get_amount_min_message(MIN_INGREDIENT_AMOUNT))]
-    )
+        validators=[
+            MinValueValidator(
+                MIN_INGREDIENT_AMOUNT,
+                message=(f'Количество может быть только больше '
+                         f'{MIN_INGREDIENT_AMOUNT}'))])
 
     class Meta:
         default_related_name = 'recipe_ingredients'
@@ -177,7 +168,7 @@ class BaseUserRecipeModel(models.Model):
             models.UniqueConstraint(
                 fields=['user', 'recipe'],
                 name='%(class)s_unique_user_recipe')]
-        default_related_name = '%(class)s'
+        default_related_name = '%(class)ss'
 
 
 class Favorite(BaseUserRecipeModel):

@@ -1,4 +1,7 @@
+from datetime import datetime
+
 from django.contrib.auth import get_user_model
+from django.template import loader
 from django.db.models import Sum
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
@@ -10,7 +13,7 @@ from djoser.views import UserViewSet
 
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import ValidationError, NotFound
 from rest_framework.permissions import (
     AllowAny, IsAuthenticated, IsAuthenticatedOrReadOnly)
 from rest_framework.response import Response
@@ -26,7 +29,6 @@ from api.serializers import (
 from recipes.models import (
     Favorite, Ingredient, Recipe, ShoppingList,
     Subscription, Tag, RecipeIngredient)
-from recipes.shopping_cart_renderer import render_shopping_cart
 
 
 User = get_user_model()
@@ -162,10 +164,7 @@ class RecipeViewSet(ModelViewSet):
             return Response({
                 'short-link': request.build_absolute_uri(
                     reverse('short-link-redirect', args=[pk]))})
-        else:
-            return Response(
-                {'error': 'Рецепт не найден'},
-                status=status.HTTP_404_NOT_FOUND)
+        return NotFound(f'Рецепт с ID {pk} не найден')
 
     def modify_collection(self, model, recipe_id, request):
         user = request.user
@@ -209,26 +208,24 @@ class RecipeViewSet(ModelViewSet):
             recipe_id=pk,
             request=request)
 
-    @action(detail=False, methods=['get'], url_path='download_shopping_cart',
-            permission_classes=[IsAuthenticated])
+    @action(
+        detail=False, methods=['get'], url_path='download_shopping_cart',
+        permission_classes=[IsAuthenticated])
     def download_shopping_cart(self, request):
         user = request.user
-        recipe_ids = ShoppingList.objects.filter(
-            user=user).values_list('recipe_id', flat=True)
-
-        ingredient_data = RecipeIngredient.objects.filter(
+        recipe_ids = user.shoppinglists.values_list('recipe_id', flat=True)
+        ingredients = RecipeIngredient.objects.filter(
             recipe_id__in=recipe_ids).values(
-                'ingredient__name',
-                'ingredient__measurement_unit').annotate(
-                    total_amount=Sum('amount')).order_by('ingredient__name')
-
-        ingredients = {
-            item['ingredient__name']: {
-                'unit': item['ingredient__measurement_unit'],
-                'amount': item['total_amount']} for item in ingredient_data}
-
-        content = render_shopping_cart(ingredients, recipe_ids)
+                name='ingredient__name',
+                unit='ingredient__measurement_unit').annotate(
+                    amount=Sum('amount')).order_by('name')
 
         return FileResponse(
-            content, filename='shopping_cart_list.txt',
+            loader.render_to_string(
+                'shopping_cart_template.txt',
+                {
+                    'date': datetime.now().strftime('%d.%m.%Y'),
+                    'ingredients': ingredients,
+                    'recipes': recipe_ids}),
+            filename='shopping_cart_list.txt',
             as_attachment=True, content_type='text/plain')

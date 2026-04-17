@@ -7,16 +7,13 @@ from recipes.models import (Ingredient, RecipeIngredient, Recipe, Subscription,
                             Tag, User, Favorite, ShoppingList)
 
 
-class CountAnnotationsMixin:
+class CountMixin:
     """Базовый миксин для моделей с подсчётом связанных объектов"""
     list_display = ['recipes_count']
 
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(
-            recipes_count=Count('recipes', distinct=True),
-            subscriptions_count=Count('subscriptions', distinct=True),
-            followers_count=Count('author_subscriptions', distinct=True)
-        )
+            recipes_count=Count('recipes', distinct=True))
 
     @admin.display(description='Рецепты', admin_order_field='recipes_count')
     def recipes_count(self, obj):
@@ -58,11 +55,12 @@ class HasFollowersFilter(BaseHasFilter):
 
 
 @admin.register(User)
-class UserAdmin(CountAnnotationsMixin, UserAdmin):
+class UserAdmin(CountMixin, UserAdmin):
     list_display = [
-        'id', 'username', 'full_name', 'email', 'avatar_preview',
-        'subscriptions_count', 'followers_count'
-    ] + CountAnnotationsMixin.list_display
+        'id', 'username', 'full_name', 'email',
+        'avatar_preview', 'subscriptions_count', 'followers_count',
+        *CountMixin.list_display]
+
     search_fields = ['username', 'email', 'first_name', 'last_name']
     list_filter = [
         'is_staff', 'is_active', HasRecipesFilter,
@@ -70,10 +68,8 @@ class UserAdmin(CountAnnotationsMixin, UserAdmin):
 
     def get_annotations(self):
         return {
-            'recipes_count': Count('recipes', distinct=True),
             'subscriptions_count': Count('subscriptions', distinct=True),
-            'followers_count': Count('author_subscriptions', distinct=True)
-        }
+            'followers_count': Count('author_subscriptions', distinct=True)}
 
     @admin.display(description='ФИО', admin_order_field='first_name')
     def full_name(self, user):
@@ -110,8 +106,8 @@ class UserAdmin(CountAnnotationsMixin, UserAdmin):
 
 
 @admin.register(Tag)
-class TagAdmin(CountAnnotationsMixin):
-    list_display = ['id', 'name', 'slug'] + CountAnnotationsMixin.list_display
+class TagAdmin(CountMixin):
+    list_display = ['id', 'name', 'slug', *CountMixin.list_display]
     search_fields = ['name', 'slug']
     prepopulated_fields = {'slug': ('name',)}
 
@@ -123,9 +119,10 @@ class RecipeIngredientInline(admin.TabularInline):
 
 
 @admin.register(Ingredient)
-class IngredientAdmin(CountAnnotationsMixin):
-    list_display = ['id', 'name', 'measurement_unit', 'has_recipes'
-                    ] + CountAnnotationsMixin.list_display
+class IngredientAdmin(CountMixin):
+    list_display = [
+        'id', 'name', 'measurement_unit', 'has_recipes',
+        *CountMixin.list_display]
     search_fields = ['name', 'measurement_unit']
     list_filter = ['measurement_unit', HasRecipesFilter]
 
@@ -135,9 +132,8 @@ class CookingTimeFilter(admin.SimpleListFilter):
     parameter_name = 'cooking_time'
 
     def lookups(self, request, model_admin):
-        unique_cooking_times = Recipe.objects.order_by('cooking_time') \
-            .values_list('cooking_time', flat=True) \
-            .distinct()
+        unique_cooking_times = Recipe.objects.order_by(
+            'cooking_time').values_list('cooking_time', flat=True).distinct()
 
         if unique_cooking_times.count() < 3:
             return []
@@ -156,9 +152,9 @@ class CookingTimeFilter(admin.SimpleListFilter):
         long_count = n - fast_count - medium_count
 
         self.thresholds = {
-            'fast': (None, fast_threshold),
-            'medium': (fast_threshold, medium_threshold),
-            'long': (medium_threshold, None)
+            'fast': (0, fast_threshold),
+            'medium': (fast_threshold + 1, medium_threshold),
+            'long': (medium_threshold + 1, 9999)
         }
 
         return [
@@ -194,12 +190,11 @@ class RecipeAdmin(admin.ModelAdmin):
 
     @admin.display(description='Ингредиенты')
     def ingredients_list(self, recipe):
-        return '<br>'.join([
+        return '<br>'.join(
             (f'{ir.ingredient.name} ({ir.ingredient.measurement_unit}) '
              f'— {ir.amount}')
             for ir in recipe.recipe_ingredients.select_related(
-                'ingredient').all()
-        ])
+                'ingredient').all())
 
     @admin.display(description='Теги')
     def tags_list(self, recipe):
@@ -220,13 +215,6 @@ class RecipeAdmin(admin.ModelAdmin):
         }),
     )
     filter_horizontal = ('ingredients',)
-
-    def get_queryset(self, request):
-        qs = super().get_queryset(request)
-        return qs.select_related('author').prefetch_related(
-            'tags',
-            'recipe_ingredients__ingredient'
-        ).annotate(favorites_count=Count('favorites'))
 
 
 @admin.register(RecipeIngredient)
