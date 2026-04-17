@@ -77,7 +77,7 @@ class Recipe(models.Model):
     image = models.ImageField(
         'Изображение', upload_to='backend/api/images')
     ingredients = models.ManyToManyField(
-        Ingredient, through='IngredientRecipe', verbose_name='Ингредиенты')
+        Ingredient, through='RecipeIngredient', verbose_name='Ингредиенты')
     tags = models.ManyToManyField(
         Tag, verbose_name='Тэги')
     cooking_time = models.PositiveSmallIntegerField(

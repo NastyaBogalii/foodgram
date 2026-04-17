@@ -119,9 +119,7 @@ class RecipeIngredientInline(admin.TabularInline):
 
 @admin.register(Ingredient)
 class IngredientAdmin(admin.ModelAdmin, CountMixin):
-    list_display = [
-        'id', 'name', 'measurement_unit', 'has_recipes',
-        *CountMixin.list_display]
+    list_display = ['id', 'name', 'measurement_unit', *CountMixin.list_display]
     search_fields = ['name', 'measurement_unit']
     list_filter = ['measurement_unit', HasRecipesFilter]
 
@@ -225,9 +223,9 @@ class RecipeIngredientAdmin(admin.ModelAdmin):
 
 @admin.register(Subscription)
 class SubscriptionAdmin(admin.ModelAdmin):
-    list_display = ('id', 'user', 'following', 'created_at')
-    search_fields = ('author__username', 'subscriber__username')
-    list_filter = ('user',)
+    list_display = ('id', 'subscriber', 'author')
+    search_fields = ('subscriber__username', 'author__username')
+    list_filter = ('subscriber',)
     readonly_fields = ('id',)
 
 
