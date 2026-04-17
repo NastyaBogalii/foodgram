@@ -14,7 +14,7 @@ class CountMixin:
         return super().get_queryset(request).annotate(
             recipes_count=Count('recipes', distinct=True))
 
-    @admin.display(description='Рецепты', admin_order_field='recipes_count')
+    @admin.display(description='Рецепты', ordering='recipes_count')
     def recipes_count(self, obj):
         return obj.recipes_count
 
@@ -70,7 +70,7 @@ class UserAdmin(CountMixin, UserAdmin):
             'subscriptions_count': Count('subscriptions', distinct=True),
             'followers_count': Count('author_subscriptions', distinct=True)}
 
-    @admin.display(description='ФИО', admin_order_field='first_name')
+    @admin.display(description='ФИО', ordering='first_name')
     def full_name(self, user):
         return f'{user.first_name} {user.last_name}'
 
@@ -105,7 +105,7 @@ class UserAdmin(CountMixin, UserAdmin):
 
 
 @admin.register(Tag)
-class TagAdmin(CountMixin):
+class TagAdmin(admin.ModelAdmin, CountMixin):
     list_display = ['id', 'name', 'slug', *CountMixin.list_display]
     search_fields = ['name', 'slug']
     prepopulated_fields = {'slug': ('name',)}
@@ -118,7 +118,7 @@ class RecipeIngredientInline(admin.TabularInline):
 
 
 @admin.register(Ingredient)
-class IngredientAdmin(CountMixin):
+class IngredientAdmin(admin.ModelAdmin, CountMixin):
     list_display = [
         'id', 'name', 'measurement_unit', 'has_recipes',
         *CountMixin.list_display]

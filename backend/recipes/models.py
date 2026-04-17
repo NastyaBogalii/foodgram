@@ -102,8 +102,9 @@ class Recipe(models.Model):
 
 class RecipeIngredient(models.Model):
     ingredient = models.ForeignKey(
-        'Продукт', Ingredient, on_delete=models.CASCADE)
-    recipe = models.ForeignKey('Рецепт', Recipe, on_delete=models.CASCADE)
+        Ingredient, verbose_name='Продукт', on_delete=models.CASCADE)
+    recipe = models.ForeignKey(
+        Recipe, verbose_name='Рецепт', on_delete=models.CASCADE)
     amount = models.PositiveSmallIntegerField(
         'Количество',
         validators=[
