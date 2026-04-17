@@ -3,12 +3,11 @@ from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
-
-from recipes.constants import (EMAIL_MAX_LENGTH, USER_MAX_LENGTH,
-                               INGREDIENT_MAX_LENGTH_NAME, TAG_MAX_LENGTH,
-                               MIN_COOKING_TIME, RECIPE_MAX_LENGTH,
+from recipes.constants import (EMAIL_MAX_LENGTH,
                                INGREDIENT_MAX_LENGTH_MEASURE_UNIT,
-                               MIN_INGREDIENT_AMOUNT)
+                               INGREDIENT_MAX_LENGTH_NAME, MIN_COOKING_TIME,
+                               MIN_INGREDIENT_AMOUNT, RECIPE_MAX_LENGTH,
+                               TAG_MAX_LENGTH, USER_MAX_LENGTH)
 
 
 class User(AbstractUser):

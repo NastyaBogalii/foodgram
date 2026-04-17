@@ -1,35 +1,28 @@
 from datetime import datetime
 
+from api.filters import IngredientSearchFilter, RecipeFilter
+from api.permissions import IsAuthorOrReadOnly
+from api.serializers import (FoodgramUserSerializer, IngredientSerializer,
+                             RecipeCreateUpdateSerializer,
+                             RecipeReadSerializer, RecipeShortSerializer,
+                             TagSerializer, UserFollowSerializer)
 from django.contrib.auth import get_user_model
-from django.template import loader
 from django.db.models import Sum
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
+from django.template import loader
 from django.urls import reverse
-
 from django_filters.rest_framework import DjangoFilterBackend
-
 from djoser.views import UserViewSet
-
+from recipes.models import (Favorite, Ingredient, Recipe, RecipeIngredient,
+                            ShoppingList, Subscription, Tag)
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError, NotFound
-from rest_framework.permissions import (
-    AllowAny, IsAuthenticated, IsAuthenticatedOrReadOnly)
+from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.permissions import (AllowAny, IsAuthenticated,
+                                        IsAuthenticatedOrReadOnly)
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
-
-from api.filters import (IngredientSearchFilter, RecipeFilter)
-from api.permissions import IsAuthorOrReadOnly
-from api.serializers import (
-    FoodgramUserSerializer, IngredientSerializer, RecipeCreateUpdateSerializer,
-    RecipeReadSerializer, RecipeShortSerializer,
-    TagSerializer, UserFollowSerializer)
-
-from recipes.models import (
-    Favorite, Ingredient, Recipe, ShoppingList,
-    Subscription, Tag, RecipeIngredient)
-
 
 User = get_user_model()
 

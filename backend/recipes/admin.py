@@ -2,9 +2,8 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.db.models import Count
 from django.utils.safestring import mark_safe
-
-from recipes.models import (Ingredient, RecipeIngredient, Recipe, Subscription,
-                            Tag, User, Favorite, ShoppingList)
+from recipes.models import (Favorite, Ingredient, Recipe, RecipeIngredient,
+                            ShoppingList, Subscription, Tag, User)
 
 
 class CountMixin:
