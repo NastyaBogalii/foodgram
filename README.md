@@ -104,27 +104,12 @@
 
 ### Запуск проекта на удалённом сервере
 
-1. Создайте директорию для проекта и перейдите в неё:
-
-   ```bash
-   mkdir foodgram
-   cd foodgram
-   ```
-
-2. Клонируйте репозиторий
+1. Клонируйте репозиторий
    ```python
    git clone https://github.com/NastyaBogalii/foodgram.git
    ```
 
-3. В директорию foodgram/ скопируйте файлы docker-compose.production.yml и .env: 
- 
-    ```bash 
-    scp -i path_to_SSH/SSH_name docker-compose.production.yml username@server_ip:/home/username/foodgram/docker-compose.production.yml 
-    * ath_to_SSH — путь к файлу с SSH-ключом; 
-    * SSH_name — имя файла с SSH-ключом (без расширения); 
-    * username — ваше имя пользователя на сервере; 
-    * server_ip — IP вашего сервера. 
-    ``` 
+2. В директорию foodgram/ скопируйте файлы docker-compose.production.yml и .env: 
  
     - Пример файла .env 
     ```bash 
@@ -137,13 +122,13 @@
     SECRET_KEY='secret_key' 
     ``` 
 
-4. Запустите docker compose в режиме демона:
+3. Запустите docker compose в режиме демона:
 
     ```bash
     sudo docker compose -f docker-compose.production.yml up -d
     ```
 
-5. Выполните миграции, соберите статические файлы бэкенда и скопируйте их в /backend_static/static/:
+4. Выполните миграции, соберите статические файлы бэкенда и скопируйте их в /backend_static/static/:
 
     ```bash
     sudo docker compose -f docker-compose.production.yml exec backend python manage.py migrate
@@ -151,12 +136,12 @@
     sudo docker compose -f docker-compose.production.yml exec backend cp -r /app/collected_static/. /backend_static/static/
     ```
 
-6. Создаём суперпользователя
+5. Создаём суперпользователя
    ```python
    docker-compose exec backend python manage.py createsuperuser
    ```
 
-7. Загружаем ингредиенты и теги в базу данных:
+6. Загружаем ингредиенты и теги в базу данных:
    ```python
    docker-compose exec backend python manage.py loaddata ingredients.json
    docker-compose exec backend python manage.py loaddata tags.json

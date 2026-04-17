@@ -6,5 +6,3 @@ MIN_COOKING_TIME = 1
 EMAIL_MAX_LENGTH = 254
 USER_MAX_LENGTH = 150
 MIN_INGREDIENT_AMOUNT = 1
-COOKING_TIME_MIN_MESSAGE = 'Время притоговления меньше одной минуты'
-MIN_AMOUNT_MESSAGE = 'Количество может быть только положительным'

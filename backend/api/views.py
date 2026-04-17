@@ -1,25 +1,31 @@
 from django.contrib.auth import get_user_model
+from django.db.models import Sum
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
+
 from django_filters.rest_framework import DjangoFilterBackend
+
 from djoser.views import UserViewSet
+
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
-from rest_framework.permissions import (AllowAny, IsAuthenticated,
-                                        IsAuthenticatedOrReadOnly)
+from rest_framework.permissions import (
+    AllowAny, IsAuthenticated, IsAuthenticatedOrReadOnly)
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
 
-from api.filters import IngredientSearchFilter, RecipeFilter
-from recipes.models import (Ingredient, Recipe, Subscription, Tag,
-                            Favorites, ShoppingList)
+from api.filters import (IngredientSearchFilter, RecipeFilter)
 from api.permissions import IsAuthorOrReadOnly
-from api.serializers import (FoodgramUserSerializer, IngredientSerializer,
-                             RecipeCreateUpdateSerializer, TagSerializer,
-                             RecipeReadSerializer, RecipeShortSerializer,
-                             UserFollowSerializer)
+from api.serializers import (
+    FoodgramUserSerializer, IngredientSerializer, RecipeCreateUpdateSerializer,
+    RecipeReadSerializer, RecipeShortSerializer,
+    TagSerializer, UserFollowSerializer)
+
+from recipes.models import (
+    Favorite, Ingredient, Recipe, ShoppingList,
+    Subscription, Tag, RecipeIngredient)
 from recipes.shopping_cart_renderer import render_shopping_cart
 
 
@@ -119,7 +125,7 @@ class FoodgramUserViewSet(UserViewSet):
             UserFollowSerializer(
                 self.paginate_queryset(
                     User.objects.filter(
-                        subscriptions_by_author__subscriber=request.user
+                        author_subscriptions__subscriber=request.user
                     ).select_related('avatar')),
                 many=True,
                 context={'request': request}).data).data)
@@ -153,9 +159,13 @@ class RecipeViewSet(ModelViewSet):
     @action(detail=True, methods=['get'], url_path='get-link')
     def get_link(self, request, pk=None):
         if Recipe.objects.filter(pk=pk).exists():
-            return Response(
-                {'short-link': request.build_absolute_uri(
+            return Response({
+                'short-link': request.build_absolute_uri(
                     reverse('short-link-redirect', args=[pk]))})
+        else:
+            return Response(
+                {'error': 'Рецепт не найден'},
+                status=status.HTTP_404_NOT_FOUND)
 
     def modify_collection(self, model, recipe_id, request):
         user = request.user
@@ -184,7 +194,7 @@ class RecipeViewSet(ModelViewSet):
     )
     def favorite(self, request, pk=None):
         return self.modify_collection(
-            model=Favorites,
+            model=Favorite,
             recipe_id=pk,
             request=request)
 
@@ -199,37 +209,26 @@ class RecipeViewSet(ModelViewSet):
             recipe_id=pk,
             request=request)
 
+    @action(detail=False, methods=['get'], url_path='download_shopping_cart',
+            permission_classes=[IsAuthenticated])
+    def download_shopping_cart(self, request):
+        user = request.user
+        recipe_ids = ShoppingList.objects.filter(
+            user=user).values_list('recipe_id', flat=True)
 
-@action(detail=False, methods=['get'], url_path='download_shopping_cart',
-        permission_classes=[IsAuthenticated])
-def download_shopping_cart(self, request):
-    user = request.user
+        ingredient_data = RecipeIngredient.objects.filter(
+            recipe_id__in=recipe_ids).values(
+                'ingredient__name',
+                'ingredient__measurement_unit').annotate(
+                    total_amount=Sum('amount')).order_by('ingredient__name')
 
-    recipe_ids = ShoppingList.objects.filter(
-        user=user).values_list('recipe_id', flat=True)
+        ingredients = {
+            item['ingredient__name']: {
+                'unit': item['ingredient__measurement_unit'],
+                'amount': item['total_amount']} for item in ingredient_data}
 
-    recipes = Recipe.objects.filter(id__in=recipe_ids).prefetch_related(
-        'ingredient_recipes__ingredient'
-    )
+        content = render_shopping_cart(ingredients, recipe_ids)
 
-    ingredient_dict = {}
-    for recipe in recipes:
-        for ingredient_recipe in recipe.ingredient_recipes.all():
-            ingredient = ingredient_recipe.ingredient
-            amount = ingredient_recipe.amount
-
-            if ingredient.name in ingredient_dict:
-                ingredient_dict[ingredient.name]['amount'] += amount
-            else:
-                ingredient_dict[ingredient.name] = {
-                    'unit': ingredient.measurement_unit,
-                    'amount': amount}
-
-    content = render_shopping_cart(ingredient_dict, recipes)
-
-    return FileResponse(
-        content,
-        filename='shopping_cart_list.txt',
-        as_attachment=True,
-        content_type='text/plain'
-    )
+        return FileResponse(
+            content, filename='shopping_cart_list.txt',
+            as_attachment=True, content_type='text/plain')
