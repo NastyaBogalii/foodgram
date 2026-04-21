@@ -85,7 +85,7 @@ class UserAdmin(CountMixin, UserAdmin):
 
     @admin.display(description='Подписки')
     def subscriptions_count(self, user):
-        return user.subscriptions.count()
+        return user.subscriber_subscriptions.count()
     subscriptions_count.admin_order_field = 'subscriptions_count'
 
     @admin.display(description='Подписчики')
