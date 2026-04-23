@@ -143,8 +143,8 @@
 
 6. Загружаем ингредиенты и теги в базу данных:
    ```python
-   docker-compose exec backend python manage.py loaddata ingredients.json
-   docker-compose exec backend python manage.py loaddata tags.json
+   docker compose -f docker-compose.production.yml exec backend python manage.py load_ingredients
+   docker compose -f docker-compose.production.yml exec backend python manage.py load_tags
    ```
 
 ## Автор
