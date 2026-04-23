@@ -1,5 +1,6 @@
-from .load_data import BaseImportCommand
 from recipes.models import Ingredient
+
+from .load_data import BaseImportCommand
 
 
 class ImportIngredientsCommand(BaseImportCommand):

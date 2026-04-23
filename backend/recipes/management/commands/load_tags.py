@@ -1,5 +1,6 @@
-from .load_data import BaseImportCommand
 from recipes.models import Tag
+
+from .load_data import BaseImportCommand
 
 
 class ImportTagsCommand(BaseImportCommand):
