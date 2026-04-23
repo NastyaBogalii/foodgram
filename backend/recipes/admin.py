@@ -7,16 +7,16 @@ from recipes.models import (Favorite, Ingredient, Recipe, RecipeIngredient,
 
 
 class CountMixin:
-    """Базовый миксин для моделей с подсчётом связанных объектов"""
     list_display = ['recipes_count']
+    recipe_relation_field = None
 
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(
-            recipes_count=Count('recipes', distinct=True))
+            recipes_count=Count(self.recipe_relation_field, distinct=True))
 
     @admin.display(description='Рецепты', ordering='recipes_count')
     def recipes_count(self, obj):
-        return obj.recipes_count
+        return getattr(obj, 'recipes_count', 0)
 
 
 class BaseHasFilter(admin.SimpleListFilter):
@@ -109,6 +109,7 @@ class TagAdmin(admin.ModelAdmin, CountMixin):
     list_display = ['id', 'name', 'slug', *CountMixin.list_display]
     search_fields = ['name', 'slug']
     prepopulated_fields = {'slug': ('name',)}
+    recipe_relation_field = 'recipe'
 
 
 class RecipeIngredientInline(admin.TabularInline):
@@ -122,6 +123,7 @@ class IngredientAdmin(admin.ModelAdmin, CountMixin):
     list_display = ['id', 'name', 'measurement_unit', *CountMixin.list_display]
     search_fields = ['name', 'measurement_unit']
     list_filter = ['measurement_unit', HasRecipesFilter]
+    recipe_relation_field = 'recipe_ingredients'
 
 
 class CookingTimeFilter(admin.SimpleListFilter):
