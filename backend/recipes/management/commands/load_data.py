@@ -1,7 +1,6 @@
 import json
 from pathlib import Path
 
-from django.conf import settings
 from django.core.management.base import BaseCommand
 
 
@@ -12,8 +11,7 @@ class BaseImportCommand(BaseCommand):
         try:
             model = self.model_class
             data_type = model.__name__.lower()
-            file_path = Path(
-                settings.BASE_DIR).parent / 'data' / f'{data_type}s.json'
+            file_path = file_path = Path('/app/data') / f'{data_type}s.json'
 
             with open(file_path, encoding='utf-8') as file:
                 created = model.objects.bulk_create(
