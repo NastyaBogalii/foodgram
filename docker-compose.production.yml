@@ -23,7 +23,7 @@ services:
     volumes:
       - static:/backend_static
       - media:/app/media/
-      - /home/ubuntu/foodgram/data:/data/
+      - data:/app/data 
     depends_on:
       - db
     networks:
