@@ -13,7 +13,7 @@ class BaseImportCommand(BaseCommand):
             model = self.model_class
             data_type = model.__name__.lower()
             file_path = Path(
-                settings.BASE_DIR).parent / 'data' / f'{data_type}.json'
+                settings.BASE_DIR).parent / 'data' / f'{data_type}s.json'
 
             with open(file_path, encoding='utf-8') as file:
                 created = model.objects.bulk_create(
