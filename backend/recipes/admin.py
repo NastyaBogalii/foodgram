@@ -212,8 +212,11 @@ class RecipeAdmin(admin.ModelAdmin):
         ('Основная информация', {
             'fields': ('author', 'name', 'text', 'image', 'cooking_time')
         }),
+        ('Теги и ингредиенты', {
+            'fields': ('tags',)
+        }),
     )
-    filter_horizontal = ('ingredients',)
+    filter_horizontal = ('ingredients', 'tags')
 
 
 @admin.register(RecipeIngredient)

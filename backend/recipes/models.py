@@ -102,19 +102,28 @@ class Recipe(models.Model):
 
 class RecipeIngredient(models.Model):
     ingredient = models.ForeignKey(
-        Ingredient, verbose_name='Продукт', on_delete=models.CASCADE)
+        Ingredient,
+        verbose_name='Продукт',
+        on_delete=models.CASCADE,
+        related_name='recipe_ingredients'
+    )
     recipe = models.ForeignKey(
-        Recipe, verbose_name='Рецепт', on_delete=models.CASCADE)
+        Recipe,
+        verbose_name='Рецепт',
+        on_delete=models.CASCADE,
+        related_name='ingredient_recipes'
+    )
     amount = models.PositiveSmallIntegerField(
         'Количество',
         validators=[
             MinValueValidator(
                 MIN_INGREDIENT_AMOUNT,
                 message=(f'Количество может быть только больше '
-                         f'{MIN_INGREDIENT_AMOUNT}'))])
+                         f'{MIN_INGREDIENT_AMOUNT}'))
+        ]
+    )
 
     class Meta:
-        default_related_name = 'recipe_ingredients'
         verbose_name = 'Продукт в рецепте'
         verbose_name_plural = 'Продукты в рецепте'
 
