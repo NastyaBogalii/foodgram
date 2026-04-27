@@ -86,7 +86,7 @@ class UserAdmin(CountMixin, UserAdmin):
                 f'<img src="{user.avatar.url}" '
                 f'style="width: 40px; height: 40px; border-radius: 50%; '
                 f'cursor: pointer; object-fit: cover;" ')
-        return '<span style="color: #999;">Нет аватара</span>'
+        return ''
 
     @admin.display(description='Подписки', ordering='subscriptions_count')
     def subscriptions_count(self, user):

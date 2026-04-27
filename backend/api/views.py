@@ -130,7 +130,6 @@ class RecipeViewSet(ModelViewSet):
     filter_backends = [
         DjangoFilterBackend,
         filters.OrderingFilter,
-        IngredientSearchFilter,
     ]
     filterset_class = RecipeFilter
     permission_classes = (
