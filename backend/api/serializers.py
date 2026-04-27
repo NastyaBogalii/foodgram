@@ -98,12 +98,7 @@ class RecipeCreateUpdateSerializer(serializers.ModelSerializer):
         required=True,
         label='Продукты'
     )
-    tags = TagSerializer(
-        queryset=Tag.objects.all(),
-        many=True,
-        required=True,
-        label='Теги'
-    )
+    tags = TagSerializer(many=True, read_only=False)
     image = Base64ImageField(required=True)
     cooking_time = serializers.IntegerField(
         required=True,
