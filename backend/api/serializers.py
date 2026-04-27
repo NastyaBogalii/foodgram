@@ -98,7 +98,7 @@ class RecipeCreateUpdateSerializer(serializers.ModelSerializer):
         required=True,
         label='Продукты'
     )
-    tags = serializers.TagSerializer(
+    tags = TagSerializer(
         queryset=Tag.objects.all(),
         many=True,
         required=True,
