@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
+from django.contrib.auth.models import Group
 from django.db.models import Count, Max
 from django.utils.safestring import mark_safe
 from recipes.models import (Favorite, Ingredient, Recipe, RecipeIngredient,
@@ -44,7 +45,7 @@ class HasRecipesFilter(BaseHasFilter):
 class HasSubscriptionsFilter(BaseHasFilter):
     title = 'Есть подписки'
     parameter_name = 'has_subscriptions'
-    filter_field = 'subscriptions'
+    filter_field = 'subscriber_subscriptions'
 
 
 class HasFollowersFilter(BaseHasFilter):
@@ -68,9 +69,10 @@ class UserAdmin(CountMixin, UserAdmin):
     def get_queryset(self, request):
         qs = super().get_queryset(request)
         qs = qs.annotate(
-            subscriptions_count=Count('subscriptions', distinct=True),
+            subscriptions_count=Count(
+                'subscriber_subscriptions', distinct=True),
             followers_count=Count('author_subscriptions', distinct=True))
-        return qs.select_related('avatar')
+        return qs
 
     @admin.display(description='ФИО', ordering='first_name')
     def full_name(self, user):
@@ -243,3 +245,4 @@ class UserRecipeRelationAdmin(admin.ModelAdmin):
 
 admin.site.register(Favorite, UserRecipeRelationAdmin)
 admin.site.register(ShoppingList, UserRecipeRelationAdmin)
+admin.site.unregister(Group)

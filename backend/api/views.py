@@ -135,7 +135,8 @@ class FoodgramUserViewSet(UserViewSet):
 class RecipeViewSet(ModelViewSet):
     filter_backends = [
         DjangoFilterBackend,
-        filters.OrderingFilter
+        filters.OrderingFilter,
+        IngredientSearchFilter,
     ]
     filterset_class = RecipeFilter
     permission_classes = (
