@@ -10,7 +10,6 @@ from rest_framework import serializers
 
 class FoodgramUserSerializer(UserSerializer):
     is_subscribed = serializers.SerializerMethodField(read_only=True)
-    avatar = serializers.ImageField(read_only=True)
 
     class Meta:
         model = User
@@ -19,17 +18,15 @@ class FoodgramUserSerializer(UserSerializer):
 
     def get_is_subscribed(self, user_instance):
         request = self.context.get('request')
-        return (
-            request
-            and not request.user.is_anonymous
-            and user_instance != request.user
-            and (
-                hasattr(user_instance, 'is_subscribed_to_current_user')
-                and user_instance.is_subscribed_to_current_user
-                or Subscription.objects.filter(
-                    subscriber=request.user, author=user_instance).exists()
-            )
-        )
+        if not request or request.user.is_anonymous:
+            return False
+        if user_instance == request.user:
+            return False
+
+        return Subscription.objects.filter(
+            subscriber=request.user,
+            author=user_instance
+        ).exists()
 
 
 class TagSerializer(serializers.ModelSerializer):
@@ -153,13 +150,12 @@ class RecipeCreateUpdateSerializer(serializers.ModelSerializer):
         instance.tags.set(tags)
         instance.ingredient_recipes.all().delete()
         if ingredients:
-            RecipeIngredient.objects.bulk_create([
+            RecipeIngredient.objects.bulk_create(
                 RecipeIngredient(
                     recipe=instance,
                     ingredient=item['ingredient'],
                     amount=item['amount']
-                ) for item in ingredients
-            ])
+                ) for item in ingredients)
 
     def create(self, validated_data):
         recipe = super().create(validated_data)
@@ -197,10 +193,9 @@ class UserFollowSerializer(UserSerializer):
         fields = (*UserSerializer.Meta.fields, 'recipes', 'recipes_count')
 
     def get_recipes(self, user):
+        limit = int(self.context.get('request').GET.get('limit', str(10**10)))
         return RecipeShortSerializer(
-            user.recipes.all()[:int(
-                self.context.get('request').query_params.get('limit', 10**10)
-            )],
+            user.recipes.all()[:limit],
             many=True,
             context=self.context
         ).data

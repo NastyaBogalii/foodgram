@@ -1,5 +1,4 @@
 from recipes.models import Ingredient
-
 from .load_data import BaseImportCommand
 
 
