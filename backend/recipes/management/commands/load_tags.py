@@ -1,4 +1,5 @@
 from recipes.models import Tag
+
 from .load_data import BaseImportCommand
 
 
