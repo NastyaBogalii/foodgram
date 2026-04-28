@@ -93,13 +93,13 @@ class FoodgramUserViewSet(UserViewSet):
     def subscribe(self, request, pk):
         user = request.user
 
+        if user.id == pk:
+            raise ValidationError('Нельзя подписаться на самого себя')
+
         if request.method == 'DELETE':
             get_object_or_404(
                 Subscription, subscriber=user, author_id=pk).delete()
             return Response(status=status.HTTP_204_NO_CONTENT)
-
-        if user.id == pk:
-            raise ValidationError('Нельзя подписаться на самого себя')
 
         _, created = Subscription.objects.get_or_create(
             subscriber=user, author_id=pk)
@@ -124,7 +124,7 @@ class FoodgramUserViewSet(UserViewSet):
                         author_subscriptions__subscriber=request.user
                     ).select_related('avatar')),
                 many=True,
-                context={'request': request}).data).data)
+                context={'request': request}).data))
 
 
 class RecipeViewSet(ModelViewSet):
