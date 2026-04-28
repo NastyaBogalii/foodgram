@@ -18,15 +18,13 @@ class FoodgramUserSerializer(UserSerializer):
 
     def get_is_subscribed(self, user_instance):
         request = self.context.get('request')
-        if not request or request.user.is_anonymous:
-            return False
-        if user_instance == request.user:
-            return False
-
-        return Subscription.objects.filter(
-            subscriber=request.user,
-            author=user_instance
-        ).exists()
+        return (
+            request
+            and not request.user.is_anonymous
+            and user_instance != request.user
+            and Subscription.objects.filter(
+                subscriber=request.user,
+                author=user_instance).exists())
 
 
 class TagSerializer(serializers.ModelSerializer):
@@ -153,16 +151,18 @@ class RecipeCreateUpdateSerializer(serializers.ModelSerializer):
                 ) for item in ingredients)
 
     def create(self, validated_data):
+        tags = validated_data.pop('tags')
+        ingredients = validated_data.pop('ingredients')
         recipe = super().create(validated_data)
-        self._set_tags_and_ingredients(
-            recipe, validated_data.pop('tags'),
-            validated_data.pop('ingredients'))
+        recipe.tags.set(tags)
+        self._set_tags_and_ingredients(recipe, tags, ingredients)
         return recipe
 
     def update(self, instance, validated_data):
-        self._set_tags_and_ingredients(
-            instance, validated_data.pop('tags'),
-            validated_data.pop('ingredients'))
+        tags = validated_data.pop('tags', None)
+        ingredients = validated_data.pop('ingredients', None)
+        instance.tags.set(tags)
+        self._set_tags_and_ingredients(instance, tags, ingredients)
         return super().update(instance, validated_data)
 
     def to_representation(self, instance):

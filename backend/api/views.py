@@ -43,6 +43,7 @@ class IngredientViewSet(viewsets.ReadOnlyModelViewSet):
         filters.OrderingFilter
     ]
     filterset_class = IngredientSearchFilter
+    search_fields = ['name']
     ordering_fields = ['name']
     ordering = ['name']
     permission_classes = [AllowAny]
