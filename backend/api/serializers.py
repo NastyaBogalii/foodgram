@@ -96,11 +96,14 @@ class RecipeCreateUpdateSerializer(serializers.ModelSerializer):
         required=True,
         label='Продукты'
     )
-    tags = TagSerializer(many=True, read_only=False)
+    tags = serializers.PrimaryKeyRelatedField(
+        many=True,
+        queryset=Tag.objects.all(),
+        label='Теги'
+    )
     image = Base64ImageField(required=True)
     cooking_time = serializers.IntegerField(
-        required=True,
-        min_value=MIN_COOKING_TIME
+        required=True, min_value=MIN_COOKING_TIME
     )
 
     class Meta:
@@ -113,55 +116,59 @@ class RecipeCreateUpdateSerializer(serializers.ModelSerializer):
     def _validate_unique_items(self, items, item_type, id_getter):
         if not items:
             raise serializers.ValidationError(
-                f'Список {item_type} не может быть пустым.')
+                f'Список {item_type} не может быть пустым.'
+            )
 
         item_ids = [id_getter(item) for item in items]
         duplicates = [
-            item_id for item_id, count in Counter(
-                item_ids).items() if count > 1]
+            item_id for item_id, count in Counter(item_ids).items()
+            if count > 1
+        ]
 
         if duplicates:
             raise serializers.ValidationError(
-                f'Id дублирующихся {item_type} в списке: '
-                f'{duplicates}.')
-
+                f'Id дублирующихся {item_type} в списке: {duplicates}.'
+            )
         return items
 
     def validate_ingredients(self, ingredients):
         return self._validate_unique_items(
             ingredients,
             'ингредиентов',
-            lambda item: item['ingredient'].id)
+            lambda item: item['ingredient']['id']
+        )
 
     def validate_tags(self, tags):
         return self._validate_unique_items(
             tags,
             'тегов',
-            lambda tag: tag.id)
+            lambda tag: tag.id
+        )
 
     def _set_tags_and_ingredients(self, instance, tags, ingredients):
-        instance.tags.set(tags)
-        instance.ingredient_recipes.all().delete()
-        if ingredients:
-            RecipeIngredient.objects.bulk_create(
-                RecipeIngredient(
-                    recipe=instance,
-                    ingredient=item['ingredient'],
-                    amount=item['amount']
-                ) for item in ingredients)
+        if tags is not None:
+            instance.tags.set(tags)
+
+        if ingredients is not None:
+            instance.ingredient_recipes.all().delete()
+            if ingredients:
+                RecipeIngredient.objects.bulk_create(
+                    RecipeIngredient(
+                        recipe=instance,
+                        ingredient_id=item['ingredient']['id'],
+                        amount=item['amount']
+                    ) for item in ingredients)
 
     def create(self, validated_data):
         tags = validated_data.pop('tags')
         ingredients = validated_data.pop('ingredients')
         recipe = super().create(validated_data)
-        recipe.tags.set(tags)
         self._set_tags_and_ingredients(recipe, tags, ingredients)
         return recipe
 
     def update(self, instance, validated_data):
         tags = validated_data.pop('tags', None)
         ingredients = validated_data.pop('ingredients', None)
-        instance.tags.set(tags)
         self._set_tags_and_ingredients(instance, tags, ingredients)
         return super().update(instance, validated_data)
 

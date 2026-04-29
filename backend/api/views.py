@@ -28,25 +28,22 @@ User = get_user_model()
 
 
 class TagViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = Tag.objects.all()
     serializer_class = TagSerializer
     lookup_field = 'id'
     permission_classes = [AllowAny]
     queryset = Tag.objects.all()
+    pagination_class = None
 
 
 class IngredientViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Ingredient.objects.all()
     serializer_class = IngredientSerializer
-    filter_backends = [
-        DjangoFilterBackend,
-        filters.OrderingFilter
-    ]
+    filter_backends = [DjangoFilterBackend, filters.OrderingFilter]
     filterset_class = IngredientSearchFilter
-    search_fields = ['name']
     ordering_fields = ['name']
     ordering = ['name']
     permission_classes = [AllowAny]
+    pagination_class = None
 
 
 class FoodgramUserViewSet(UserViewSet):
@@ -138,6 +135,7 @@ class RecipeViewSet(ModelViewSet):
         IsAuthorOrReadOnly
     )
     queryset = Recipe.objects.all()
+    pagination_class = None
 
     def get_serializer_class(self):
         if self.action in ('create', 'update', 'partial_update'):
@@ -157,7 +155,7 @@ class RecipeViewSet(ModelViewSet):
         if Recipe.objects.filter(pk=pk).exists():
             return Response({
                 'short-link': request.build_absolute_uri(
-                    reverse('recipes-detail', args=[pk]))})
+                    reverse('short-link-redirect', args=[pk]))})
         return NotFound(f'Рецепт с ID {pk} не найден')
 
     def modify_collection(self, model, recipe_id, request):
@@ -207,7 +205,8 @@ class RecipeViewSet(ModelViewSet):
         permission_classes=[IsAuthenticated])
     def download_shopping_cart(self, request):
         user = request.user
-        recipe_ids = user.shoppinglists.values_list('recipe_id', flat=True)
+        recipe_ids = ShoppingList.objects.filter(user=user).values_list(
+            'recipe_id', flat=True)
         ingredients = RecipeIngredient.objects.filter(
             recipe_id__in=recipe_ids).values(
                 name='ingredient__name',
@@ -222,4 +221,5 @@ class RecipeViewSet(ModelViewSet):
                     'ingredients': ingredients,
                     'recipes': recipe_ids}),
             filename='shopping_cart_list.txt',
-            as_attachment=True, content_type='text/plain')
+            as_attachment=True,
+            content_type='text/plain')
