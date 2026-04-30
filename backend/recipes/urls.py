@@ -5,4 +5,5 @@ urlpatterns = [
     path(
         '<int:recipe_id>/',
         redirect_short_link,
-        name='short-link-redirect'),]
+        name='short-link-redirect')
+]
