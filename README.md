@@ -26,7 +26,7 @@
 - Аутентификация реализована с помощью **токена**.
 
 ## Основные ссылки
-- [Документация](https://foodgramproject.myftp.biz/api/docs)
+- [Документация](https://foodgramproject.myftp.biz/api/docs/)
 - [Админ зона](https://foodgramproject.myftp.biz/admin)
 - [Адрес сайта Foodgram](https://foodgramproject.myftp.biz/)
 
