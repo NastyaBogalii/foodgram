@@ -135,7 +135,7 @@ class RecipeCreateUpdateSerializer(serializers.ModelSerializer):
         return self._validate_unique_items(
             ingredients,
             'ингредиентов',
-            lambda item: item['ingredient']['id']
+            lambda item: item['id'].id
         )
 
     def validate_tags(self, tags):
@@ -155,7 +155,7 @@ class RecipeCreateUpdateSerializer(serializers.ModelSerializer):
                 RecipeIngredient.objects.bulk_create(
                     RecipeIngredient(
                         recipe=instance,
-                        ingredient_id=item['ingredient']['id'],
+                        ingredient_id=item['id'].id,
                         amount=item['amount']
                     ) for item in ingredients)
 
@@ -169,8 +169,9 @@ class RecipeCreateUpdateSerializer(serializers.ModelSerializer):
     def update(self, instance, validated_data):
         tags = validated_data.pop('tags', None)
         ingredients = validated_data.pop('ingredients', None)
+        instance = super().update(instance, validated_data)
         self._set_tags_and_ingredients(instance, tags, ingredients)
-        return super().update(instance, validated_data)
+        return instance
 
     def to_representation(self, instance):
         return RecipeReadSerializer(instance, context=self.context).data

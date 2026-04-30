@@ -1,8 +1,8 @@
 from django.urls import path
-
-from . import views
+from recipes.views import redirect_short_link
 
 urlpatterns = [
-    path('<int:recipe_id>/',
-         views.redirect_short_link,
-         name='short-link-redirect'),]
+    path(
+        '<int:recipe_id>/',
+        redirect_short_link,
+        name='short-link-redirect'),]

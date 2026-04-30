@@ -10,6 +10,6 @@ router.register('tags', TagViewSet, basename='tags')
 router.register('users', FoodgramUserViewSet, basename='users')
 
 urlpatterns = [
-    path('api/auth/', include('djoser.urls.authtoken')),
-    path('api/', include(router.urls)),
+    path('auth/', include('djoser.urls.authtoken')),
+    path('', include(router.urls)),
 ]

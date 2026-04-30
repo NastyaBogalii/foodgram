@@ -18,7 +18,7 @@ from recipes.models import (Favorite, Ingredient, Recipe, RecipeIngredient,
                             ShoppingList, Subscription, Tag)
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import (AllowAny, IsAuthenticated,
                                         IsAuthenticatedOrReadOnly)
 from rest_framework.response import Response
@@ -87,19 +87,19 @@ class FoodgramUserViewSet(UserViewSet):
     @action(
         detail=True, methods=['post', 'delete'],
         url_path='subscribe', permission_classes=[IsAuthenticated])
-    def subscribe(self, request, pk):
+    def subscribe(self, request, id):
         user = request.user
 
-        if user.id == pk:
+        if user.id == id:
             raise ValidationError('Нельзя подписаться на самого себя')
 
         if request.method == 'DELETE':
             get_object_or_404(
-                Subscription, subscriber=user, author_id=pk).delete()
+                Subscription, subscriber=user, author_id=id).delete()
             return Response(status=status.HTTP_204_NO_CONTENT)
 
         _, created = Subscription.objects.get_or_create(
-            subscriber=user, author_id=pk)
+            subscriber=user, author_id=id)
 
         if not created:
             raise ValidationError(
@@ -107,21 +107,20 @@ class FoodgramUserViewSet(UserViewSet):
 
         return Response(
             UserFollowSerializer(
-                get_object_or_404(User, id=pk),
+                get_object_or_404(User, id=id),
                 context={'request': request}).data,
             status=status.HTTP_201_CREATED)
 
     @action(detail=False, methods=['get'],
             permission_classes=[IsAuthenticated])
     def subscriptions(self, request):
-        return Response(self.get_paginated_response(
+        return self.get_paginated_response(
             UserFollowSerializer(
                 self.paginate_queryset(
                     User.objects.filter(
-                        author_subscriptions__subscriber=request.user
-                    ).select_related('avatar')),
+                        author_subscriptions__subscriber=request.user)),
                 many=True,
-                context={'request': request}).data))
+                context={'request': request}).data)
 
 
 class RecipeViewSet(ModelViewSet):
@@ -135,7 +134,6 @@ class RecipeViewSet(ModelViewSet):
         IsAuthorOrReadOnly
     )
     queryset = Recipe.objects.all()
-    pagination_class = None
 
     def get_serializer_class(self):
         if self.action in ('create', 'update', 'partial_update'):
@@ -152,11 +150,12 @@ class RecipeViewSet(ModelViewSet):
 
     @action(detail=True, methods=['get'], url_path='get-link')
     def get_link(self, request, pk=None):
-        if Recipe.objects.filter(pk=pk).exists():
-            return Response({
-                'short-link': request.build_absolute_uri(
-                    reverse('short-link-redirect', args=[pk]))})
-        return NotFound(f'Рецепт с ID {pk} не найден')
+        if not Recipe.objects.filter(pk=pk).exists():
+            raise ValidationError(f"Рецепт с id={pk} не найден.")
+        return Response(
+            {'short-link': request.build_absolute_uri(
+                reverse('short-link-redirect', args=[pk]))},
+            status=status.HTTP_200_OK)
 
     def modify_collection(self, model, recipe_id, request):
         user = request.user
@@ -209,9 +208,9 @@ class RecipeViewSet(ModelViewSet):
             'recipe_id', flat=True)
         ingredients = RecipeIngredient.objects.filter(
             recipe_id__in=recipe_ids).values(
-                name='ingredient__name',
-                unit='ingredient__measurement_unit').annotate(
-                    amount=Sum('amount')).order_by('name')
+                'ingredient__name',
+                'ingredient__measurement_unit').annotate(
+                    amount=Sum('amount')).order_by('ingredient__name')
 
         return FileResponse(
             loader.render_to_string(
