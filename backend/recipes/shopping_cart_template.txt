@@ -3,11 +3,11 @@
 
 Продукты:
 {% for ingredient in ingredients %}
-{{ forloop.counter }}. {{ ingredient.name }} — {{ ingredient.amount }} {{ ingredient.unit }}
+{{ forloop.counter }}. {{ ingredient.ingredient__name }} — {{ ingredient.amount }} {{ ingredient.ingredient__measurement_unit }}
 {% endfor %}
 
 Рецепты, для которых нужны эти продукты:
 {% for recipe in recipes %}
-{{ forloop.counter }}. "{{ recipe.title }}" от {{ recipe.author }}
-   Теги: {% for tag in recipe.tags %}{{ tag }}{% if not forloop.last %}, {% endif %}{% endfor %}
+{{ forloop.counter }}. "{{ recipe.name }}" от {{ recipe.author.username }}
+Теги: {% for tag in recipe.tags.all %}{{ tag.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
 {% endfor %}

@@ -146,18 +146,15 @@ class RecipeCreateUpdateSerializer(serializers.ModelSerializer):
         )
 
     def _set_tags_and_ingredients(self, instance, tags, ingredients):
-        if tags is not None:
-            instance.tags.set(tags)
-
-        if ingredients is not None:
-            instance.ingredient_recipes.all().delete()
-            if ingredients:
-                RecipeIngredient.objects.bulk_create(
-                    RecipeIngredient(
-                        recipe=instance,
-                        ingredient_id=item['id'].id,
-                        amount=item['amount']
-                    ) for item in ingredients)
+        instance.tags.set(tags)
+        instance.ingredient_recipes.all().delete()
+        if ingredients:
+            RecipeIngredient.objects.bulk_create(
+                RecipeIngredient(
+                    recipe=instance,
+                    ingredient=item['ingredient'],
+                    amount=item['amount']
+                ) for item in ingredients)
 
     def create(self, validated_data):
         recipe = super().create(validated_data)
