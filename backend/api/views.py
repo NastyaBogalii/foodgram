@@ -151,14 +151,9 @@ class RecipeViewSet(ModelViewSet):
 
     @action(detail=True, methods=['get'], url_path='get-link')
     def get_link(self, request, pk=None):
-        if not Recipe.objects.filter(pk=pk).exists():
-            raise ValidationError(f"Рецепт с id={pk} не найден.")
-        base_url = f'https://{request.get_host()}'
-        short_link = f"{base_url}{reverse('short-link-redirect', args=[pk])}"
-
-        return Response(
-            {'short-link': short_link},
-            status=status.HTTP_200_OK)
+        path = '/s/' + pk + '/'
+        short_link = request.build_absolute_uri(path)
+        return Response({'short-link': short_link})
 
     def modify_collection(self, model, recipe_id, request):
         user = request.user
