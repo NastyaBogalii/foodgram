@@ -94,7 +94,7 @@ class FoodgramUserViewSet(UserViewSet):
             get_object_or_404(
                 Subscription, subscriber=user, author_id=id).delete()
             return Response(status=status.HTTP_204_NO_CONTENT)
-        
+
         author = get_object_or_404(User, id=id)
         if user.id == id:
             raise ValidationError('Нельзя подписаться на самого себя')

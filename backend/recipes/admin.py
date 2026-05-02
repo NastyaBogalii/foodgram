@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.models import Group
-from django.db.models import Count, Max
+from django.db.models import Count
 from django.utils.safestring import mark_safe
 from recipes.models import (Favorite, Ingredient, Recipe, RecipeIngredient,
                             ShoppingList, Subscription, Tag, User)
@@ -18,7 +18,6 @@ class CountMixin:
     @admin.display(description='Рецепты', ordering='_recipes_count')
     def get_recipes_count(self, obj):
         return obj._recipes_count
-
 
 
 class BaseHasFilter(admin.SimpleListFilter):
@@ -69,13 +68,12 @@ class UserAdmin(CountMixin, UserAdmin):
     ]
 
     def get_queryset(self, request):
-        return (super().get_queryset(request)
-                .annotate(
-                    subscriptions_count=Count(
-                        'subscriber_subscriptions', distinct=True),
-                    followers_count=Count('author_subscriptions', distinct=True)
-                ))
-
+        return (super().get_queryset(
+            request).annotate(
+                subscriptions_count=Count(
+                    'subscriber_subscriptions', distinct=True),
+                    followers_count=Count('author_subscriptions',
+                                          distinct=True)))
 
     @admin.display(description='ФИО', ordering='first_name')
     def full_name(self, user):
@@ -215,7 +213,6 @@ class RecipeAdmin(admin.ModelAdmin):
                 f'{ingredient.name} — {ir.amount} '
                 f'{ingredient.measurement_unit}')
         return '\n'.join(formatted_ingredients)
-
 
     @admin.display(description='Теги')
     def tags_list(self, recipe):

@@ -23,7 +23,6 @@ class BaseImportCommand(BaseCommand):
                     f'Количество успешно добавленных элементов из фикстуры '
                     f'{file_path.name}: {len(created)}'))
 
-
         except Exception as e:
             self.stderr.write(
                 self.style.ERROR(f'Произошла ошибка: {e}, в файле {file_path}')
