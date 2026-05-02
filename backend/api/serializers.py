@@ -159,18 +159,18 @@ class RecipeCreateUpdateSerializer(serializers.ModelSerializer):
                         amount=item['amount']
                     ) for item in ingredients)
 
-    def create(self, validated_data): 
-        recipe = super().create(validated_data) 
-        self._set_tags_and_ingredients( 
-            recipe, validated_data.pop('tags'), 
-            validated_data.pop('ingredients')) 
-        return recipe 
- 
-    def update(self, instance, validated_data): 
-        self._set_tags_and_ingredients( 
-            instance, validated_data.pop('tags'), 
-            validated_data.pop('ingredients')) 
-        return super().update(instance, validated_data) 
+    def create(self, validated_data):
+        recipe = super().create(validated_data)
+        self._set_tags_and_ingredients(
+            recipe, validated_data.pop('tags'),
+            validated_data.pop('ingredients'))
+        return recipe
+
+    def update(self, instance, validated_data):
+        self._set_tags_and_ingredients(
+            instance, validated_data.pop('tags'),
+            validated_data.pop('ingredients'))
+        return super().update(instance, validated_data)
 
     def to_representation(self, instance):
         return RecipeReadSerializer(instance, context=self.context).data

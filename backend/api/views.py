@@ -149,14 +149,14 @@ class RecipeViewSet(ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(author=self.request.user)
 
-    @action(detail=True, methods=['get'], url_path='get-link') 
-    def get_link(self, request, pk=None): 
-        if not Recipe.objects.filter(pk=pk).exists(): 
-            raise ValidationError(f"Рецепт с id={pk} не найден.") 
-        return Response( 
-            {'short-link': request.build_absolute_uri( 
-                reverse('short-link-redirect', args=[pk]))}, 
-            status=status.HTTP_200_OK) 
+    @action(detail=True, methods=['get'], url_path='get-link')
+    def get_link(self, request, pk=None):
+        if not Recipe.objects.filter(pk=pk).exists():
+            raise ValidationError(f"Рецепт с id={pk} не найден.")
+        return Response(
+            {'short-link': request.build_absolute_uri(
+                reverse('short-link-redirect', args=[pk]))},
+            status=status.HTTP_200_OK)
 
 
     def modify_collection(self, model, recipe_id, request):
