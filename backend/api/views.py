@@ -158,7 +158,6 @@ class RecipeViewSet(ModelViewSet):
                 reverse('short-link-redirect', args=[pk]))},
             status=status.HTTP_200_OK)
 
-
     def modify_collection(self, model, recipe_id, request):
         user = request.user
 
