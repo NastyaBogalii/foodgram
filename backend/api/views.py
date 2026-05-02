@@ -90,20 +90,21 @@ class FoodgramUserViewSet(UserViewSet):
     def subscribe(self, request, id):
         user = request.user
 
-        if user.id == id:
-            raise ValidationError('Нельзя подписаться на самого себя')
-
         if request.method == 'DELETE':
             get_object_or_404(
                 Subscription, subscriber=user, author_id=id).delete()
             return Response(status=status.HTTP_204_NO_CONTENT)
+        
+        author = get_object_or_404(User, id=id)
+        if user.id == id:
+            raise ValidationError('Нельзя подписаться на самого себя')
 
         _, created = Subscription.objects.get_or_create(
             subscriber=user, author_id=id)
 
         if not created:
             raise ValidationError(
-                f'Вы уже подписаны на пользователя {user.username}')
+                f'Вы уже подписаны на пользователя {author.username}')
 
         return Response(
             UserFollowSerializer(

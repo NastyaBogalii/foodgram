@@ -17,7 +17,8 @@ class CountMixin:
 
     @admin.display(description='Рецепты', ordering='_recipes_count')
     def get_recipes_count(self, obj):
-        return getattr(obj, '_recipes_count', 0)
+        return obj._recipes_count
+
 
 
 class BaseHasFilter(admin.SimpleListFilter):
@@ -59,20 +60,22 @@ class UserAdmin(CountMixin, UserAdmin):
     list_display = [
         'id', 'username', 'full_name', 'email',
         'avatar_preview', 'subscriptions_count', 'followers_count',
-        *CountMixin.list_display]
-
+        *CountMixin.list_display
+    ]
     search_fields = ['username', 'email', 'first_name', 'last_name']
     list_filter = [
         'is_staff', 'is_active', HasRecipesFilter,
-        HasSubscriptionsFilter, HasFollowersFilter]
+        HasSubscriptionsFilter, HasFollowersFilter
+    ]
 
     def get_queryset(self, request):
-        qs = super().get_queryset(request)
-        qs = qs.annotate(
-            subscriptions_count=Count(
-                'subscriber_subscriptions', distinct=True),
-            followers_count=Count('author_subscriptions', distinct=True))
-        return qs
+        return (super().get_queryset(request)
+                .annotate(
+                    subscriptions_count=Count(
+                        'subscriber_subscriptions', distinct=True),
+                    followers_count=Count('author_subscriptions', distinct=True)
+                ))
+
 
     @admin.display(description='ФИО', ordering='first_name')
     def full_name(self, user):
@@ -118,6 +121,18 @@ class RecipeIngredientInline(admin.TabularInline):
     model = RecipeIngredient
     extra = 1
     fields = ['ingredient', 'amount']
+    readonly_fields = ['display_measurement_unit']
+
+    @admin.display(description='Ед. изм.')
+    def display_measurement_unit(self, instance):
+        if instance.ingredient and instance.ingredient.measurement_unit:
+            return instance.ingredient.measurement_unit
+        return '—'
+
+    def get_formset(self, request, obj=None, **kwargs):
+        formset = super().get_formset(request, obj, **kwargs)
+        formset.form.base_fields['ingredient'].label = 'Ингредиент'
+        return formset
 
 
 @admin.register(Ingredient)
@@ -132,25 +147,18 @@ class CookingTimeFilter(admin.SimpleListFilter):
     parameter_name = 'cooking_time'
 
     def lookups(self, request, model_admin):
-        unique_cooking_times = Recipe.objects.order_by(
-            'cooking_time').values_list('cooking_time', flat=True).distinct()
+        unique_cooking_times = (Recipe.objects
+                                .order_by('cooking_time')
+                                .values_list('cooking_time', flat=True)
+                                .distinct())
 
         if unique_cooking_times.count() < 3:
             return []
 
         n = len(unique_cooking_times)
-
         fast_threshold = unique_cooking_times[n // 3]
         medium_threshold = unique_cooking_times[2 * n // 3]
-
-        fast_count = sum(t <= fast_threshold for t in unique_cooking_times)
-        medium_count = sum(
-            fast_threshold < t <= medium_threshold
-            for t in unique_cooking_times
-        )
-        long_count = n - fast_count - medium_count
-        max_cooking_time = Recipe.objects.aggregate(
-            max_time=Max('cooking_time'))['max_time'] or 9999
+        max_cooking_time = unique_cooking_times[-1]
 
         self.thresholds = {
             'fast': (0, fast_threshold),
@@ -159,11 +167,9 @@ class CookingTimeFilter(admin.SimpleListFilter):
         }
 
         return [
-            ('fast', f'Быстрые (≤{fast_threshold} мин) ({fast_count})'),
-            ('medium',
-                f'Средние ({fast_threshold + 1} – {medium_threshold} '
-                f'мин) ({medium_count})'),
-            ('long', f'Долгие (> {medium_threshold} мин) ({long_count})')
+            ('fast', f'Быстрые (≤{fast_threshold} мин)'),
+            ('medium', f'Средние ({fast_threshold + 1}–{medium_threshold} мин)'),
+            ('long', f'Долгие (> {medium_threshold} мин)')
         ]
 
     def queryset(self, request, queryset):
@@ -176,7 +182,7 @@ class CookingTimeFilter(admin.SimpleListFilter):
 @admin.register(Recipe)
 class RecipeAdmin(admin.ModelAdmin):
     list_display = [
-        'id', 'name', 'cooking_time', 'author',
+        'id', 'name', 'cooking_time_display', 'author_display',
         'favorites_count', 'ingredients_list', 'tags_list', 'image_preview'
     ]
     search_fields = [
@@ -185,17 +191,28 @@ class RecipeAdmin(admin.ModelAdmin):
     ]
     list_filter = ['tags', 'author', CookingTimeFilter]
 
+    @admin.display(description='Автор')
+    def author_display(self, recipe):
+        return recipe.author.username
+
+    @admin.display(description='Время (мин)', ordering='cooking_time')
+    def cooking_time_display(self, recipe):
+        return recipe.cooking_time
+
     @admin.display(description='В избранном')
     def favorites_count(self, recipe):
         return recipe.favorites.count()
 
     @admin.display(description='Ингредиенты')
     def ingredients_list(self, recipe):
-        return '<br>'.join(
-            (f'{ir.ingredient.name} ({ir.ingredient.measurement_unit}) '
-             f'— {ir.amount}')
-            for ir in recipe.ingredient_recipes.select_related(
-                'ingredient').all())
+        ingredients = recipe.ingredient_recipes.select_related('ingredient').all()
+        formatted_ingredients = []
+        for ir in ingredients:
+            ingredient = ir.ingredient
+            formatted_ingredients.append(
+                f'{ingredient.name} — {ir.amount} {ingredient.measurement_unit}')
+        return '\n'.join(formatted_ingredients)
+
 
     @admin.display(description='Теги')
     def tags_list(self, recipe):

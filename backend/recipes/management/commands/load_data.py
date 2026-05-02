@@ -20,8 +20,9 @@ class BaseImportCommand(BaseCommand):
 
             self.stdout.write(
                 self.style.SUCCESS(
-                    f'Количество успешно добавленных элементов: '
-                    f'{len(created)}'))
+                    f'Количество успешно добавленных элементов из фикстуры '
+                    f'{file_path.name}: {len(created)}'))
+
 
         except Exception as e:
             self.stderr.write(

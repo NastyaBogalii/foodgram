@@ -73,8 +73,7 @@ class Recipe(models.Model):
         'Название', max_length=RECIPE_MAX_LENGTH)
     text = models.TextField('Текст')
     author = models.ForeignKey(
-        User, on_delete=models.CASCADE,
-        verbose_name='Автор', related_name='recipes')
+        User, on_delete=models.CASCADE, verbose_name='Автор')
     image = models.ImageField(
         'Изображение', upload_to='backend/api/images')
     ingredients = models.ManyToManyField(

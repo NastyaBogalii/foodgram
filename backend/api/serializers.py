@@ -169,9 +169,8 @@ class RecipeCreateUpdateSerializer(serializers.ModelSerializer):
     def update(self, instance, validated_data):
         tags = validated_data.pop('tags', None)
         ingredients = validated_data.pop('ingredients', None)
-        instance = super().update(instance, validated_data)
         self._set_tags_and_ingredients(instance, tags, ingredients)
-        return instance
+        return super().update(instance, validated_data)
 
     def to_representation(self, instance):
         return RecipeReadSerializer(instance, context=self.context).data
@@ -196,7 +195,7 @@ class UserFollowSerializer(UserSerializer):
         fields = (*UserSerializer.Meta.fields, 'recipes', 'recipes_count')
 
     def get_recipes(self, user):
-        limit = int(self.context.get('request').GET.get('limit', str(10**10)))
+        limit = int(self.context.get('request').GET.get('limit', 10**10))
         return RecipeShortSerializer(
             user.recipes.all()[:limit],
             many=True,
