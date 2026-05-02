@@ -197,22 +197,15 @@ class RecipeViewSet(ModelViewSet):
             request=request)
 
     @action(
-    detail=False, methods=['get'], url_path='download_shopping_cart',
-    permission_classes=[IsAuthenticated])
+            detail=False, methods=['get'], url_path='download_shopping_cart',
+            permission_classes=[IsAuthenticated])
     def download_shopping_cart(self, request):
         user = request.user
         recipe_ids = ShoppingList.objects.filter(user=user).values_list(
             'recipe_id', flat=True)
-        if not recipe_ids:
-            return FileResponse(
-                content_type='text/plain',
-                filename='shopping_cart_list.txt',
-                as_attachment=True,
-                content=f'Список покупок пуст.')
         
         ingredients = RecipeIngredient.objects.filter(
-            recipe_id__in=recipe_ids
-            ).values(
+            recipe_id__in=recipe_ids).values(
                 'ingredient__name',
                 'ingredient__measurement_unit'
                 ).annotate(
