@@ -68,12 +68,10 @@ class UserAdmin(CountMixin, UserAdmin):
     ]
 
     def get_queryset(self, request):
-        return (super().get_queryset(
-            request).annotate(
-                subscriptions_count=Count(
-                    'subscriber_subscriptions', distinct=True),
-                    followers_count=Count('author_subscriptions',
-                                          distinct=True)))
+        return super().get_queryset(request).annotate(
+            subscriptions_count=Count('subscriber_subscriptions',
+                                      distinct=True),
+            followers_count=Count('author_subscriptions', distinct=True))
 
     @admin.display(description='ФИО', ordering='first_name')
     def full_name(self, user):
