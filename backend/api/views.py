@@ -197,20 +197,18 @@ class RecipeViewSet(ModelViewSet):
             request=request)
 
     @action(
-            detail=False, methods=['get'], url_path='download_shopping_cart',
-            permission_classes=[IsAuthenticated])
+        detail=False, methods=['get'], url_path='download_shopping_cart',
+        permission_classes=[IsAuthenticated])
     def download_shopping_cart(self, request):
         user = request.user
         recipe_ids = ShoppingList.objects.filter(user=user).values_list(
             'recipe_id', flat=True)
-        
+
         ingredients = RecipeIngredient.objects.filter(
             recipe_id__in=recipe_ids).values(
                 'ingredient__name',
-                'ingredient__measurement_unit'
-                ).annotate(
-                    amount=Sum('amount')
-                    ).order_by('ingredient__name')
+                'ingredient__measurement_unit').annotate(
+                    amount=Sum('amount')).order_by('ingredient__name')
 
         recipes = Recipe.objects.filter(id__in=recipe_ids)
 
@@ -222,6 +220,6 @@ class RecipeViewSet(ModelViewSet):
                     'ingredients': ingredients,
                     'recipes': recipes
                 }),
-                filename='shopping_cart_list.txt',
-                as_attachment=True,
-                content_type='text/plain')
+            filename='shopping_cart_list.txt',
+            as_attachment=True,
+            content_type='text/plain')
