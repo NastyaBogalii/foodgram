@@ -150,7 +150,7 @@ class RecipeViewSet(ModelViewSet):
 
     @action(detail=True, methods=['get'], url_path='get-link')
     def get_link(self, request, pk=None):
-        path = '/s/' + pk + '/'
+        path = f'/recipes/{pk}/'
         short_link = request.build_absolute_uri(path)
         return Response({'short-link': short_link})
 
