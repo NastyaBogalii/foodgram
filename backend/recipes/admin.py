@@ -143,18 +143,26 @@ class CookingTimeFilter(admin.SimpleListFilter):
     parameter_name = 'cooking_time'
 
     def lookups(self, request, model_admin):
-        unique_cooking_times = (Recipe.objects
-                                .order_by('cooking_time')
-                                .values_list('cooking_time', flat=True)
-                                .distinct())
+        unique_cooking_times_qs = (
+            Recipe.objects
+            .order_by('cooking_time')
+            .values_list('cooking_time', flat=True)
+            .distinct()
+        )
 
-        if unique_cooking_times.count() < 3:
+        if unique_cooking_times_qs.count() < 3:
             return []
 
+        unique_cooking_times = list(unique_cooking_times_qs)
         n = len(unique_cooking_times)
+
         fast_threshold = unique_cooking_times[n // 3]
         medium_threshold = unique_cooking_times[2 * n // 3]
         max_cooking_time = unique_cooking_times[-1]
+
+        fast_count = sum(t <= fast_threshold for t in unique_cooking_times)
+        medium_count = sum(fast_threshold < t <= medium_threshold for t in unique_cooking_times)
+        long_count = n - fast_count - medium_count
 
         self.thresholds = {
             'fast': (0, fast_threshold),
@@ -163,10 +171,9 @@ class CookingTimeFilter(admin.SimpleListFilter):
         }
 
         return [
-            ('fast', f'Быстрые (≤{fast_threshold} мин)'),
-            ('medium', (f'Средние ({fast_threshold + 1}–{medium_threshold} '
-                        f'мин)')),
-            ('long', f'Долгие (> {medium_threshold} мин)')
+            ('fast', f'Быстрые (≤{fast_threshold} мин) ({fast_count})'),
+            ('medium', f'Средние ({fast_threshold + 1}–{medium_threshold} мин) ({medium_count})'),
+            ('long', f'Долгие (> {medium_threshold} мин) ({long_count})')
         ]
 
     def queryset(self, request, queryset):
