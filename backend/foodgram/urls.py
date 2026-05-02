@@ -5,5 +5,4 @@ urlpatterns = [
     path('api/', include('api.urls')),
     path('admin/', admin.site.urls),
     path('s/', include('recipes.urls')), 
-
 ]
