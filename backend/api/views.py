@@ -153,10 +153,13 @@ class RecipeViewSet(ModelViewSet):
     def get_link(self, request, pk=None):
         if not Recipe.objects.filter(pk=pk).exists():
             raise ValidationError(f"Рецепт с id={pk} не найден.")
+        base_url = f'https://{request.get_host()}'
+        short_link = f"{base_url}{reverse('short-link-redirect', args=[pk])}"
+    
         return Response(
-            {'short-link': request.build_absolute_uri(
-                reverse('short-link-redirect', args=[pk]))},
+            {'short-link': short_link},
             status=status.HTTP_200_OK)
+
 
     def modify_collection(self, model, recipe_id, request):
         user = request.user
@@ -212,7 +215,6 @@ class RecipeViewSet(ModelViewSet):
                 'ingredient__name',
                 'ingredient__measurement_unit').annotate(
                     amount=Sum('amount')).order_by('ingredient__name')
-
         return FileResponse(
             loader.render_to_string(
                 'shopping_cart_template.txt',
