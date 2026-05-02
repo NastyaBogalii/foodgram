@@ -168,7 +168,8 @@ class CookingTimeFilter(admin.SimpleListFilter):
 
         return [
             ('fast', f'Быстрые (≤{fast_threshold} мин)'),
-            ('medium', f'Средние ({fast_threshold + 1}–{medium_threshold} мин)'),
+            ('medium', (f'Средние ({fast_threshold + 1}–{medium_threshold} '
+                        f'мин)')),
             ('long', f'Долгие (> {medium_threshold} мин)')
         ]
 
@@ -205,12 +206,14 @@ class RecipeAdmin(admin.ModelAdmin):
 
     @admin.display(description='Ингредиенты')
     def ingredients_list(self, recipe):
-        ingredients = recipe.ingredient_recipes.select_related('ingredient').all()
+        ingredients = recipe.ingredient_recipes.select_related(
+            'ingredient').all()
         formatted_ingredients = []
         for ir in ingredients:
             ingredient = ir.ingredient
             formatted_ingredients.append(
-                f'{ingredient.name} — {ir.amount} {ingredient.measurement_unit}')
+                f'{ingredient.name} — {ir.amount} '
+                f'{ingredient.measurement_unit}')
         return '\n'.join(formatted_ingredients)
 
 
