@@ -155,11 +155,10 @@ class RecipeViewSet(ModelViewSet):
             raise ValidationError(f"Рецепт с id={pk} не найден.")
         base_url = f'https://{request.get_host()}'
         short_link = f"{base_url}{reverse('short-link-redirect', args=[pk])}"
-    
+
         return Response(
             {'short-link': short_link},
             status=status.HTTP_200_OK)
-
 
     def modify_collection(self, model, recipe_id, request):
         user = request.user
