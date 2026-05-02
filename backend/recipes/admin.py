@@ -161,7 +161,9 @@ class CookingTimeFilter(admin.SimpleListFilter):
         max_cooking_time = unique_cooking_times[-1]
 
         fast_count = sum(t <= fast_threshold for t in unique_cooking_times)
-        medium_count = sum(fast_threshold < t <= medium_threshold for t in unique_cooking_times)
+        medium_count = sum(
+            fast_threshold < t <= medium_threshold for
+            t in unique_cooking_times)
         long_count = n - fast_count - medium_count
 
         self.thresholds = {
@@ -172,7 +174,8 @@ class CookingTimeFilter(admin.SimpleListFilter):
 
         return [
             ('fast', f'Быстрые (≤{fast_threshold} мин) ({fast_count})'),
-            ('medium', f'Средние ({fast_threshold + 1}–{medium_threshold} мин) ({medium_count})'),
+            ('medium', f'Средние ({fast_threshold + 1}–{medium_threshold} мин)'
+                       f' ({medium_count})'),
             ('long', f'Долгие (> {medium_threshold} мин) ({long_count})')
         ]
 
