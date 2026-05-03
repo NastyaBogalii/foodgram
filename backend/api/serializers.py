@@ -135,7 +135,7 @@ class RecipeCreateUpdateSerializer(serializers.ModelSerializer):
         return self._validate_unique_items(
             ingredients,
             'ингредиентов',
-            lambda item: item['id'].id
+            lambda item: item['id'].id if isinstance(item['id'], Ingredient) else item['id']
         )
 
     def validate_tags(self, tags):
@@ -146,28 +146,36 @@ class RecipeCreateUpdateSerializer(serializers.ModelSerializer):
         )
 
     def _set_tags_and_ingredients(self, instance, tags, ingredients):
-        instance.tags.set(tags)
-        instance.ingredient_recipes.all().delete()
-        if ingredients:
-            RecipeIngredient.objects.bulk_create(
-                RecipeIngredient(
-                    recipe=instance,
-                    ingredient=item['id'].id,
-                    amount=item['amount']
-                ) for item in ingredients)
+        if tags is not None:
+            instance.tags.set(tags)
+        if ingredients is not None:
+            instance.ingredient_recipes.all().delete()
+            ingredient_objects = []
+            for item in ingredients:
+                ingredient_objects.append(
+                    RecipeIngredient(
+                        recipe=instance,
+                        ingredient=item['id'],
+                        amount=item['amount']
+                    )
+                )
+            RecipeIngredient.objects.bulk_create(ingredient_objects)
 
     def create(self, validated_data):
-        recipe = super().create(validated_data)
-        self._set_tags_and_ingredients(
-            recipe, validated_data.pop('tags'),
-            validated_data.pop('ingredients'))
+        tags = validated_data.pop('tags')
+        ingredients = validated_data.pop('ingredients')
+        recipe = Recipe.objects.create(**validated_data)
+        self._set_tags_and_ingredients(recipe, tags, ingredients)
         return recipe
 
     def update(self, instance, validated_data):
-        self._set_tags_and_ingredients(
-            instance, validated_data.pop('tags'),
-            validated_data.pop('ingredients'))
-        return super().update(instance, validated_data)
+        tags = validated_data.pop('tags', None)
+        ingredients = validated_data.pop('ingredients', None)
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        instance.save()
+        self._set_tags_and_ingredients(instance, tags, ingredients)
+        return instance
 
     def to_representation(self, instance):
         return RecipeReadSerializer(instance, context=self.context).data
