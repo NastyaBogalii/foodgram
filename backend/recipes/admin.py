@@ -116,7 +116,7 @@ class TagAdmin(CountMixin, admin.ModelAdmin):
 class RecipeIngredientInline(admin.TabularInline):
     model = RecipeIngredient
     extra = 1
-    fields = ['ingredient', 'amount']
+    fields = ['ingredient', 'amount', 'display_measurement_unit']
     readonly_fields = ['display_measurement_unit']
 
     @admin.display(description='Ед. изм.')
@@ -212,15 +212,14 @@ class RecipeAdmin(admin.ModelAdmin):
 
     @admin.display(description='Ингредиенты')
     def ingredients_list(self, recipe):
-        ingredients = recipe.ingredient_recipes.select_related(
-            'ingredient').all()
+        ingredients = recipe.ingredient_recipes.select_related('ingredient').all()
         formatted_ingredients = []
         for ir in ingredients:
             ingredient = ir.ingredient
             formatted_ingredients.append(
-                f'{ingredient.name} — {ir.amount} '
-                f'{ingredient.measurement_unit}')
+                f'{ingredient.name} — {ir.amount} {ingredient.measurement_unit}')
         return '\n'.join(formatted_ingredients)
+
 
     @admin.display(description='Теги')
     def tags_list(self, recipe):
@@ -229,9 +228,11 @@ class RecipeAdmin(admin.ModelAdmin):
     @admin.display(description='Изображение')
     def image_preview(self, recipe):
         if recipe.image:
-            return (
+            return mark_safe(
+                f'<a href="{recipe.image.url}" target="_blank">'
                 f'<img src="{recipe.image.url}" '
-                'style="width: 50px; height: 50px; object-fit: cover;">')
+                f'style="width: 40px; height: 40px; border-radius: 50%; '
+                f'cursor: pointer; object-fit: cover;" ')
         return ''
 
     inlines = [RecipeIngredientInline]
