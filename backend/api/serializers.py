@@ -135,7 +135,9 @@ class RecipeCreateUpdateSerializer(serializers.ModelSerializer):
         return self._validate_unique_items(
             ingredients,
             'ингредиентов',
-            lambda item: item['id'].id if isinstance(item['id'], Ingredient) else item['id']
+            lambda item: item['id'
+                              ].id if isinstance(item['id'],
+                                                 Ingredient) else item['id']
         )
 
     def validate_tags(self, tags):
