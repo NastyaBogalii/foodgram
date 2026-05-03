@@ -216,6 +216,7 @@ class RecipeViewSet(ModelViewSet):
             loader.render_to_string(
                 'shopping_cart_template.txt',
                 {
+                    'user': user,
                     'date': datetime.now().strftime('%d.%m.%Y'),
                     'ingredients': ingredients,
                     'recipes': recipes
