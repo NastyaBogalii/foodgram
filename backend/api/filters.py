@@ -39,8 +39,7 @@ class RecipeFilter(filters.FilterSet):
         if not self.request.user or not self.request.user.is_authenticated:
             return recipes.none() if value else recipes
         if value:
-            return recipes.filter(
-                shopping_list__user=self.request.user)
+            return recipes.filter(shoppinglist__user=self.request.user)
         return recipes
 
 
