@@ -2,10 +2,11 @@ from collections import Counter
 
 from djoser.serializers import UserSerializer
 from drf_extra_fields.fields import Base64ImageField
+from rest_framework import serializers
+
 from recipes.constants import MIN_COOKING_TIME, MIN_INGREDIENT_AMOUNT
 from recipes.models import (Favorite, Ingredient, Recipe, RecipeIngredient,
                             ShoppingList, Subscription, Tag, User)
-from rest_framework import serializers
 
 
 class FoodgramUserSerializer(UserSerializer):

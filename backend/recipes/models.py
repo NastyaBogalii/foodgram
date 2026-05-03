@@ -3,6 +3,7 @@ from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
+
 from recipes.constants import (EMAIL_MAX_LENGTH,
                                INGREDIENT_MAX_LENGTH_MEASURE_UNIT,
                                INGREDIENT_MAX_LENGTH_NAME, MIN_COOKING_TIME,

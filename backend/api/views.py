@@ -24,7 +24,6 @@ from api.serializers import (FoodgramUserSerializer, IngredientSerializer,
 from recipes.models import (Favorite, Ingredient, Recipe, RecipeIngredient,
                             ShoppingList, Subscription, Tag)
 
-
 User = get_user_model()
 
 
