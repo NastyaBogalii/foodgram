@@ -57,7 +57,8 @@ class Ingredient(models.Model):
     name = models.CharField(
         'Название', max_length=INGREDIENT_MAX_LENGTH_NAME)
     measurement_unit = models.CharField(
-        'Единицы измерения', max_length=INGREDIENT_MAX_LENGTH_MEASURE_UNIT)
+        'Единицы измерения', max_length=INGREDIENT_MAX_LENGTH_MEASURE_UNIT,
+        blank=False, null=False)
 
     class Meta:
         ordering = ('name',)
