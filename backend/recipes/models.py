@@ -187,7 +187,7 @@ class Favorite(BaseUserRecipeModel):
         verbose_name_plural = 'Избранные рецепты пользователя'
 
     def __str__(self):
-        return (f'Рецепт "{self.recipe.title}" в избранных '
+        return (f'Рецепт "{self.recipe.name}" в избранных '
                 f'у пользователя {self.user.username}')
 
 
@@ -198,5 +198,5 @@ class ShoppingList(BaseUserRecipeModel):
         verbose_name_plural = 'Списки покупок'
 
     def __str__(self):
-        return (f'Рецепт "{self.recipe.title}" в списке покупок '
+        return (f'Рецепт "{self.recipe.name}" в списке покупок '
                 f'пользователя {self.user.username}')
