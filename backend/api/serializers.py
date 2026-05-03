@@ -152,7 +152,7 @@ class RecipeCreateUpdateSerializer(serializers.ModelSerializer):
             RecipeIngredient.objects.bulk_create(
                 RecipeIngredient(
                     recipe=instance,
-                    ingredient=item['ingredient'],
+                    ingredient=item['id'].id,
                     amount=item['amount']
                 ) for item in ingredients)
 
