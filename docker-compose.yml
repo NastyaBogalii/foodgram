@@ -6,20 +6,20 @@ volumes:
   media:
 
 services:
-  db: 
-    image: postgres:13 
-    volumes: 
-      - pg_data:/var/lib/postgresql/data 
-    env_file: .env 
+#  db: 
+#    image: postgres:13 
+#    volumes: 
+#      - pg_data:/var/lib/postgresql/data 
+#    env_file: .env 
   
-  backend: 
-    build: ./backend/ 
-    env_file: .env 
-    volumes: 
-      - static:/backend_static 
-      - media:/app/media 
-    depends_on: 
-      - db 
+#  backend: 
+#    build: ./backend/ 
+#    env_file: .env 
+#    volumes: 
+#      - static:/backend_static 
+#      - media:/app/media 
+#    depends_on: 
+#      - db 
  
   frontend: 
     build: ./frontend/ 
@@ -29,13 +29,15 @@ services:
       - static:/frontend_static
  
   gateway: 
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     build: ./nginx/ 
     env_file: .env 
     ports: 
-      - 8080:80 
+      - 8082:80 
     volumes: 
       - static:/staticfiles 
       - media:/app/media 
     depends_on: 
-      - backend 
+#      - backend 
       - frontend 

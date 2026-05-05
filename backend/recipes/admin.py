@@ -131,6 +131,9 @@ class RecipeIngredientInline(admin.TabularInline):
         formset.form.base_fields['ingredient'].label = 'Ингредиент'
         return formset
 
+    class Media:
+        js = ('admin/js/recipe_ingredient.js',)
+
 
 @admin.register(Ingredient)
 class IngredientAdmin(CountMixin, admin.ModelAdmin):
@@ -246,7 +249,7 @@ class RecipeAdmin(admin.ModelAdmin):
             'fields': ('tags',)
         }),
     )
-    filter_horizontal = ('ingredients', 'tags')
+    filter_horizontal = ('tags',)
 
 
 @admin.register(RecipeIngredient)
